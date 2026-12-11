@@ -22,3 +22,6 @@ Se corrigieron una entrada aislada en el bosque, una fila de mapa rota en la qui
 
 ## Evaluación interna
 El cierre narrativo, las consecuencias y la portabilidad tienen evidencia funcional. La silueta y paleta de los escenarios ya permiten distinguirlos. La abundancia de pedestales, los gestos limitados de las figuras, el mismo patrón de salida, la IA sencilla y la falta de sesiones humanas impiden justificar una calidad 9,5. El sonido está integrado y reproducible. Quedan por validar la mezcla, la tensión y la repetición en partidas largas. No se asigna nota.
+
+## Revisión 0.5.0 beta 1
+Siete grupos de Node correctos. Las pruebas adicionales recorren físicamente las campanas mediante la rutina de colisión, comprueban el error de nota, la recompensa única y la migración de partidas. El recorrido de Playwright en tests/run.py verifica el contador tras cada vigilia y los cinco desenlaces en el arnés de navegación. La captura de tests/chapel.py se tomó con el perfil Alto. El arranque del portátil excedió una vez los cinco segundos al probar en paralelo. Se aumentó el límite de espera de los clics y al repetir se verificaron el HUD y el avance del audio sin red. El perfil persistente volvió a cargar la partida y la prueba de actualización conservó la caché ajena. La validación en navegador emplea Chromium sin GPU física.

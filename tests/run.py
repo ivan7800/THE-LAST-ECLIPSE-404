@@ -16,6 +16,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as profile:
   if i==6:
    t.evaluate('qa.shot()');save(t,'inside')
    assert t.evaluate('qa.resolve()')=='open'
+  assert t.evaluate('qa.vigil()')==i+1
   t.evaluate('qa.approach()')
   save(t,'boss-%02d'%(i+1))
   if i!=9:print('next',t.evaluate('qa.exit()'))

@@ -60,6 +60,10 @@ window.qa = {
     if (s.i % 2 === 0) this.pilot('T')
     return this.resolve()
   },
+  vigil() {
+    for (let id of vigils[s.i][1]) this.pilot(id)
+    return s.songs.length
+  },
   exit() {
     this.pilot('B')
     if (s.i === 9) return mode

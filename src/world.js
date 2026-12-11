@@ -1,6 +1,7 @@
+import { vigils } from './vigils.js'
 // North is positive y. Renderer uses (x, height, -y).
 export const U = 5,
-  ids = 'RACDHLTBXP'
+  ids = 'RACDHLTBXP123'
 const plans = [
   '....@.... ...++H... .A.+R+... .+.+++... .+++.+..T ..L..++++ ...C.+... ...+++D.. ....+....',
   '....@.... ..++R++.. ..+.H.+.. ..A+++D.. ..+.+++.. .L++++++. ..+.+.+.. ..++C++.. ....+....',
@@ -37,6 +38,22 @@ export function layout(i, inside = false) {
     rows[y / U] = row.slice(0, j) + 'P' + row.slice(j + 1)
   }
   rows.push('....G....', '...+++...', '...+B+...', '...+++...', '....X....')
+  if (!inside) {
+    const paths = [
+      ['1+++++++2', '.+.+++.+.', '.3.+++...'],
+      ['.1.+++..3', '.+++B++++', '...+++.2.'],
+      ['.1+++++2.', '.+.+++.+.', '.+.++++3.'],
+      ['1+.+++++3', '.+.+++...', '.2++++...'],
+      ['...+++++1', '2+++B+..+', '...+++++3'],
+      ['1+++++..2', '...+++..+', '...++++3+'],
+      ['.2++++...', '...+++...', '1+++++++3'],
+      ['3+.+++.+1', '.+.+++.+.', '.+2+++++.'],
+      ['..1+++++2', '...+++..+', '...+++++3'],
+      ['.1+++++2.', '.+.+++.+.', '.++++++3.'],
+    ][i]
+    for (let n = 0; n < 3; n++)
+      rows[10 + n] = n === 1 ? paths[n].slice(0, 4) + 'B' + paths[n].slice(5) : paths[n]
+  }
   const sites = {},
     tiles = []
   rows.forEach((s, y) =>
@@ -63,6 +80,8 @@ export const height = (y) => clamp((y - 42.5) * 0.4, 0, 2)
 export function fresh() {
   return {
     v: 3,
+    songs: [],
+    beat: 0,
     i: 0,
     x: 0,
     y: 0,
@@ -97,6 +116,7 @@ export function next(s) {
   return {
     ...s,
     i: s.i + 1,
+    beat: 0,
     x: 0,
     y: 0,
     a: 0,
@@ -246,8 +266,22 @@ export function endings(s) {
   ].flatMap((b, i) => (b ? [i] : []))
 }
 export function validate(s) {
+  if (s?.v === 3 && !('songs' in s) && !('beat' in s)) {
+    s.songs = []
+    s.beat = 0
+  }
   if (!s || s.v !== 3 || Object.keys(s).sort().join() !== Object.keys(fresh()).sort().join()) return false
   const int = (x, n) => Number.isInteger(x) && x >= 0 && x <= n
+  if (
+    !int(s.i, 9) ||
+    !Array.isArray(s.songs) ||
+    s.songs.length > 10 ||
+    new Set(s.songs).size !== s.songs.length ||
+    s.songs.some((x) => !int(x, s.i)) ||
+    !int(s.beat, vigils[s.i][1].length - 1) ||
+    (s.beat && (!s.open || s.songs.includes(s.i)))
+  )
+    return false
   if (!int(s.i, 9) || !int(s.stage, 4) || !int(s.weapon, 2) || !int(s.flask, 5)) return false
   for (const k of ['eye', 'inside', 'read', 'open', 'rest']) if (typeof s[k] !== 'boolean') return false
   for (let k of ['hp', 'ink', 'st', 'time', 'a', 'pitch', 'x', 'y'])

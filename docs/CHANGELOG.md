@@ -8,3 +8,6 @@
 
 ## 0.1.0 FOUNDATION
 Exploración 2,5D, tres objetivos consecutivos y una ranura.
+
+## 0.5.0 beta 1 · Las diez vigilias
+Nuevas rutas y treinta campanas con diez secuencias opcionales. Se guarda la nota en curso. Los finales reciben una coda común al completar todas. Cambios en vigilancia, persecución y luz. Distribución portátil incluida en el repositorio. La beta 0.4 sigue siendo el origen de las capturas históricas salvo vigilia.jpg.
