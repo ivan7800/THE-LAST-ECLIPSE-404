@@ -1,9 +1,15 @@
 # THE LAST ECLIPSE — 404
-## The Gods Beyond the Sun · 0.4.0 beta 1
+## The Gods Beyond the Sun · 0.5.0 beta 1
 
 Aventura gótica en primera persona para un jugador. A los 317 años del último amanecer, un cuervo deja un anillo en la ventana de Aldren Voss. Nueve cuerpos llevan la misma inscripción. Tu tarea es averiguar qué mantienen cerrado.
 
 ![Menú del juego](art/menu.jpg)
+
+## Las diez vigilias
+
+Al abrir la reja pulsa M y selecciona la vigilia. Explora las capillas laterales y toca las campanas en el orden que muestra J. Cada una tiene entre una y tres marcas. H repite la pista. Completar las diez añade una coda al epílogo. La partida anterior se adapta al cargar.
+
+![Campana del bosque](art/vigilia.jpg)
 
 ## Jugar ahora
 

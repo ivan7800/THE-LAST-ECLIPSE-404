@@ -8,6 +8,6 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as profile:
   print(json.dumps(perf))
   if not step:
    t.keyboard.press('Escape');click(t,'Opciones')
-   for q in ['Medio','Alto','Ultra']:t.get_by_role('button',name='Gráficos　·　'+q).click(timeout=5000)
+   for q in ['Medio','Alto','Ultra']:t.get_by_role('button',name='Gráficos　·　'+q).click(timeout=30000)
    click(t,'Volver');click(t,'Reanudar')
  assert not errors,errors

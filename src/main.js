@@ -1,3 +1,4 @@
+import { bells, vigils, ring } from './vigils.js'
 import {
   mapFor,
   clamp,
@@ -178,6 +179,7 @@ const names = {
   G: 'Reja|Grille',
 }
 function name(id) {
+  if (['1', '2', '3'].includes(id)) return tr(bells[+id - 1])
   return id === 'B'
     ? line(1)
     : 'ACD'.includes(id)
@@ -266,7 +268,7 @@ function home() {
   page(
     'home',
     '',
-    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.4.0</span></footer>',
+    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.5.0</span></footer>',
     [
       btn('Nueva partida|New game', () =>
         store.read(0)
@@ -577,6 +579,15 @@ function logBook() {
     .join('')
 }
 function stateText() {
+  if (s.open)
+    return (
+      tr(vigils[s.i][0]) +
+      ' · ' +
+      (s.songs.includes(s.i) ? '✓' : vigils[s.i][1].split('').join('  ')) +
+      '　✦ ' +
+      s.songs.length +
+      '/10'
+    )
   return s.i === 2 || s.i === 8
     ? ['A', 'C', 'D'].map((k, j) => name(k) + ' ' + s.dials[j]).join(' · ')
     : s.i === 7 || s.i === 4
@@ -712,6 +723,12 @@ function mapPage() {
     if (k === 'P') notice(tr('Carta · |Letter · ') + tr(letters[s.i][0]))
   }
   let items = [btn(tr('Principal|Main') + ' · ' + name(goal(s)), () => track(''))]
+  if (s.open && !s.songs.includes(s.i))
+    items.push(
+      btn(tr(vigils[s.i][0]) + ' · ' + (s.beat + 1) + '/' + vigils[s.i][1].length, () =>
+        track(vigils[s.i][1][s.beat]),
+      ),
+    )
   for (let k of 'HLTP') if (m.sites[k]) items.push(btn('◇ ' + name(k), () => track(k)))
   page('map', line(0), a, [...items, ret(resume)], resume, '↑ N　·　' + tr('Fijar destino|Track destination'))
 }
@@ -783,6 +800,15 @@ function addInk(n) {
   s.ink = clamp(s.ink + n, 0, 100)
 }
 function hint() {
+  if (s.open && !s.songs.includes(s.i)) {
+    notice(
+      stateText() +
+        ' · ' +
+        tr('Una marca por número. Sigue el orden.|One notch per number. Follow the sequence.'),
+      6000,
+    )
+    return
+  }
   audio.sound('raven', -0.52)
   notice(
     !s.read
@@ -805,6 +831,33 @@ function interact() {
     i = s.i,
     j = 'ACD'.indexOf(id)
   if (id === tracking) tracking = ''
+  if ('123'.includes(id)) {
+    let [title, seq, lore] = vigils[i],
+      result = ring(s, id)
+    audio.sound(['low', 'bell', 'high'][+id - 1], (t.x - s.x) / 3)
+    save()
+    if (result === 'done' || result === 'won')
+      return dialog(
+        title,
+        tr(lore) +
+          '<br>✦ ' +
+          s.songs.length +
+          '/10' +
+          (result === 'won' ? tr(' · +1 bálsamo · −10 corrupción| · +1 balm · −10 corruption') : ''),
+      )
+    tracking = seq[s.beat]
+    notice(
+      tr(result === 'miss' ? 'Se rompe el compás|Rhythm broken' : 'Resuena|Resonance') +
+        ' · ' +
+        seq.split('').join('  ') +
+        ' · ' +
+        s.beat +
+        '/' +
+        seq.length,
+      4500,
+    )
+    return
+  }
   if (id === 'R') {
     s.read = true
     audio.sound('raven')
@@ -921,7 +974,9 @@ function interact() {
     if (s.votes.length <= i)
       return notice('Todavía te esperan en el trono.|You are still expected at the throne.')
     let missed =
-      (!s.mem.includes(i) ? name('L') : '') + (i % 2 === 0 && !s.seals.includes(i) ? '　' + name('T') : '')
+      (s.songs.includes(i) ? '' : tr(vigils[i][0]) + ' · ') +
+      (!s.mem.includes(i) ? name('L') : '') +
+      (i % 2 === 0 && !s.seals.includes(i) ? '　' + name('T') : '')
     dialog(
       name(id),
       tr('No podrás volver atrás.|There is no way back.') +
@@ -1005,7 +1060,7 @@ function interact() {
     } else
       notice(
         result === 'open'
-          ? 'Las gradas se han abierto al norte.|The northern stairs are open.'
+          ? 'Gradas abiertas. Mapa → vigilia opcional junto al trono.|Stairs open. Map → optional vigil near the throne.'
           : i === 3 && j < 2
             ? tr(
                 j
@@ -1064,6 +1119,11 @@ function finish(i) {
     ends[i][0],
     '<p>' +
       tr(ends[i][1]) +
+      (s.songs.length === 10
+        ? tr(
+            '<br>Las diez vigilias responden. Los niños de Vhaldris cantan por primera vez sin que nadie les dicte la letra.|<br>Ten vigils answer. For the first time the children of Vhaldris sing words of their own.',
+          )
+        : '') +
       '</p><p><b>' +
       tr(
         s.votes[1]
@@ -1128,6 +1188,17 @@ function enemy(dt, sprint, crouch) {
   b.lure -= dt
   b.fear -= dt
   b.alert -= dt
+  const watched = sees && Math.cos(Math.atan2(b.x - s.x, b.y - s.y) - s.a) > 0.81
+  if (s.i === 6 && watched) {
+    b.hidden = false
+    b.timer = Math.max(0.35, b.timer)
+    return
+  }
+  if (s.i === 5 && s.eye && sees) ((b.lure = 1), (b.bait = b.home))
+  if (s.i === 8 && s.ink > 50 && sees) {
+    b.alert = 5
+    b.last = { x: s.x, y: s.y }
+  }
   if (s.eye && (b.style === 2 || s.mem.length >= 8)) b.fear = 2
   if (
     ((sees && d < (b.style === 0 ? 3.7 : b.style === 1 ? 2 : 6) + s.ink * 0.035) ||
@@ -1164,7 +1235,8 @@ function enemy(dt, sprint, crouch) {
   if (b.alert <= 0 && b.style === 1) dest = { x: b.home.x + Math.sin(s.time) * 1.78, y: b.home.y }
   if (!sight(s, b, dest)) dest = path(s, b, dest)[0]
   let a = Math.atan2(dest.x - b.x, dest.y - b.y),
-    v = dt * (b.alert > 0 ? 1.82 : 1.04) * (b.fear > 0 ? -1 : 1)
+    v =
+      dt * (b.alert > 0 ? (s.i === 3 && d > 3 ? 3.5 : s.i === 6 ? 2.9 : 1.82) : 1.04) * (b.fear > 0 ? -1 : 1)
   if (dist(b, dest) > (b.alert > 0 ? 1.1 : 0.35) || b.fear > 0) {
     const old = { x: b.x, y: b.y }
     move(s, b, Math.sin(a) * v, Math.cos(a) * v)
@@ -1449,7 +1521,12 @@ function draw() {
     id = tracking || goal(s),
     target = m.sites[id] || m.sites.R,
     near = nearby()
-  let track = path(s, s, target),
+  const routeId = [s.i, s.inside, s.open, s.stage, id, Math.round(s.x / 5), Math.round(s.y / 5)].join(':')
+  if (draw.routeId !== routeId) {
+    draw.routeId = routeId
+    draw.points = path(s, s, target)
+  }
+  let track = draw.points,
     to = dist(s, target) < 3 ? target : track.find((a) => dist(a, s) > 1.65) || target,
     angle = Math.atan2(to.x - s.x, to.y - s.y) - s.a
   let dir = Math.atan2(Math.sin(angle), Math.cos(angle))
@@ -1494,7 +1571,7 @@ function draw() {
         '</small><br>' +
         name(id) +
         (needsEye(s, id) && !s.eye ? ' · ' + tr('Abre el Ojo|Open the Eye') : '') +
-        (!s.open && s.read ? '<br>' + stateText() : '')
+        (s.read && (!s.open || (tracking && '123'.includes(tracking))) ? '<br>' + stateText() : '')
     let bar = (n, c) => '<i><u style="width:' + n + '%;background:' + c + '"></u></i>'
     $('meters').innerHTML = o.mini
       ? ''

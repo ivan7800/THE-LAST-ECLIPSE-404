@@ -9,7 +9,7 @@
   },
   "type": "module",
   "name": "the-last-eclipse-404",
-  "version": "0.4.0-beta.1",
+  "version": "0.5.0-beta.1",
   "scripts": {
     "build": "node build.mjs && node scripts/portable.mjs",
     "test": "node --test tests/*.test.js"

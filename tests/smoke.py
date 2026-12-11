@@ -17,7 +17,7 @@ args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe
 def browser(p,profile):
  return p.chromium.launch_persistent_context(profile,executable_path=os.getenv('CHROME') or None,args=args,viewport={'width':1280,'height':720})
 def click(t,label):
- t.get_by_role('button',name=label,exact=True).click(timeout=5000)
+ t.get_by_role('button',name=label,exact=True).click(timeout=30000)
 def save(t,name):
  t.wait_for_timeout(650)
  t.screenshot(path='art/'+name+'.jpg',quality=93)

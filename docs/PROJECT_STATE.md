@@ -13,3 +13,8 @@
 11. Paquetes web y portátil, lanzadores, arte, ficha y workflow listos. La API y la web de GitHub devuelven 404. La sesión web no tiene acceso de creación autenticado. No se ha tocado el Portal.
 12. Pruebas finalizadas con cinco grupos de Node correctos y cinco epílogos alcanzados en Chromium. Estado y prioridades en ACCEPTANCE_MATRIX.md, KNOWN_ISSUES.md y ROADMAP.md. Punto de reanudación recomendado: rendimiento con GPU física, observación de la primera partida y ampliación del diseño de niveles antes de fijar duración.
 13. Migración a ivan7800/THE-LAST-ECLIPSE-404. Usar main como base. Compilación local verificada, publicación de Pages pendiente de validación.
+
+## 0.5.0 beta 1 · 12 de diciembre de 2026
+Parte de bdf6c0c. Añade diez alas de campanas, treinta puntos interactivos, melodías con recompensa única, progreso en guardado v3 y coda colectiva. El enigma y las pistas usan señales visuales y sonido. Incluye luz de destino, sombras direccionales en Alto y Ultra, animación de respiración, cambios de conducta de cuatro criaturas, reutilización de rutas por celda y de matrices visibles para cámaras inmóviles. El portátil se conserva en la raíz y el juego web sigue usando index.html.
+
+No se han cerrado las doce fases. Faltan duración y densidad de interiores, retorno entre regiones, diversidad de enemigos y equipo, animación esquelética, dirección de terror adaptativa, volumetría, reflejos, mezcla final, hardware físico y validación pública de Pages. El siguiente paso técnico es medir en GPU con trayectos repetibles y mejorar la lectura de las capillas desde la escalinata.

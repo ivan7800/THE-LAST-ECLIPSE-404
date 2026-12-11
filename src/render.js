@@ -3,6 +3,10 @@ import { mapFor, height, clamp, dist } from './world.js'
 import { firmament, tones, texture } from './sky.js'
 export function renderer(canvas) {
   const web = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+  let sun,
+    lastCull = '',
+    lantern,
+    quality = -1
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 190)
   const geo = {
     b: new T.BoxGeometry(),
@@ -567,6 +571,33 @@ export function renderer(canvas) {
     if ('BG@'.includes(id)) return
     const col = id === 'H' ? 0x71ebf6 : id === 'L' || id === 'T' ? 0x8bcaff : accent
     shadow(x, y, z, 4.4, 4.4)
+    if ('123'.includes(id)) {
+      const n = Number(id),
+        h = y + 2.55,
+        w = 1.6 - 0.23 * n
+      arch(x, y, z, 3.8, 4.7)
+      for (let j = 0; j < 3; j++)
+        part(
+          'c',
+          j === 1 ? brass : colors[3],
+          x,
+          y + 0.17 + j * 0.27,
+          z,
+          1.9 - j * 0.24,
+          0.31,
+          1.9 - j * 0.24,
+        )
+      part('c', brass, x, h + 0.95, z, 0.07, 2.1, 0.07)
+      part('l', brass, x, h, z, w, 1.17, w)
+      for (let k of [-0.57, -0.41, 0.4])
+        part('c', bone, x, h + k, z, w * (k > 0 ? 0.83 : 1.13), 0.082, w * (k > 0 ? 0.83 : 1.13))
+      lit('s', accent, x, h - 0.79, z, 0.34)
+      for (let j = 0; j < n; j++)
+        lit('d', accent, x + (j - (n - 1) / 2) * 0.34, h + 0.03, z + w * 0.48, 0.18, 0.4, 0.18)
+      glow(x, h - 0.76, z, accent, 2.2)
+      for (let sign of [-1, 1]) flame(x + sign * 1.6, y, z + 0.38)
+      return
+    }
     if (id === 'X') {
       lit('o', accent, x, 4.1, z, 3.1)
       glow(x, 4, z, accent, 5)
@@ -849,6 +880,7 @@ export function renderer(canvas) {
   }
   function load(s) {
     if (scene) {
+      sun?.shadow.dispose()
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()
         if (!o.isSprite && o.geometry && !Object.values(geo).includes(o.geometry)) o.geometry.dispose()
@@ -872,9 +904,18 @@ export function renderer(canvas) {
     sky.renderOrder = 99
     scene.add(sky)
     scene.add(new T.HemisphereLight(idx === 3 ? 0xffb49b : 0xc2dcff, 0x825342, 1.52))
-    let sun = new T.DirectionalLight(idx === 0 ? 0xcffaff : 0xffe6c1, 2.23)
+    sun = new T.DirectionalLight(idx === 0 ? 0xcffaff : 0xffe6c1, 2.23)
     sun.position.set(6, 10, -8)
     scene.add(sun)
+    sun.shadow.mapSize.set(1024, 1024)
+    Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 0.1, far: 90 })
+    sun.shadow.camera.updateProjectionMatrix()
+    sun.shadow.normalBias = 0.06
+    scene.add(sun.target)
+    lantern = new T.PointLight(accent, 12, 10, 1.45)
+    scene.add(lantern)
+    lastCull = ''
+    quality = -1
     torch = new T.PointLight(0xffbb78, 14, 9, 1.6)
     scene.add(torch)
     batches = new Map()
@@ -899,6 +940,8 @@ export function renderer(canvas) {
         a.setMatrixAt(j, matrix)
         a.setColorAt(j, col)
       })
+      a.receiveShadow = true
+      a.castShadow = !mat.isMeshBasicMaterial
       world.add(a)
       if (items.length > 36) {
         geo[k].computeBoundingSphere()
@@ -958,6 +1001,21 @@ export function renderer(canvas) {
       load(s)
       lastSize = ''
     }
+    if (quality !== o.quality) {
+      quality = o.quality
+      web.shadowMap.enabled = quality >= 3
+      sun.castShadow = quality >= 3
+      scene.traverse((x) => {
+        if (x.material) x.material.needsUpdate = true
+      })
+      lastCull = ''
+    }
+    if (quality >= 3) {
+      sun.position.set(s.x + 12, 27, -s.y - 16)
+      sun.target.position.set(s.x, 0, -s.y)
+    }
+    lantern.position.set(target.x, height(target.y) + 2.55, -target.y + 1)
+    lantern.intensity = (o.markers ? 13 : 0) * (1 + 0.12 * Math.sin(t * 3))
     let w = innerWidth,
       h = innerHeight,
       scale = Math.min(devicePixelRatio, [1, 1, 1, 1.5, 2][o.quality]),
@@ -1058,24 +1116,36 @@ export function renderer(canvas) {
     )
     hand.rotation.set(-0.71 - action.attack * 1.25, 0, action.block ? 1.36 : -0.27 + action.attack * 1.32)
     hand.scale.y = [1, 0.72, 1.17][s.weapon]
-    camera.updateMatrixWorld()
-    const frustum = new T.Frustum().setFromProjectionMatrix(
-      new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
-    )
-    for (const { a, bounds, items } of vis) {
-      let n = 0
-      for (let j = 0; j < bounds.length; j++) {
-        const b = bounds[j]
-        if (!frustum.intersectsSphere(b)) continue
-        const D = b.center.distanceToSquared(camera.position)
-        if ((b.radius < 0.42 && D > 1050) || (b.radius < 1.6 && D > 2200) || (b.radius < 6.5 && D > 6300))
-          continue
-        a.setMatrixAt(n, items[j][0])
-        a.setColorAt(n++, items[j][1])
+    if (mob) {
+      enemy.rotation.z = 0.065 * Math.sin(t * (2 + idx * 0.3))
+      enemy.scale.y = 1 + 0.06 * Math.sin(t * 2.7 + idx)
+    }
+    boss.rotation.z = 0.024 * Math.sin(t + idx)
+    boss.scale.y = 1.88 + 0.055 * Math.sin(t * 1.7)
+    const cull = [s.x, s.y, s.a, s.pitch, action.h, key].join(',')
+    if (cull !== lastCull) {
+      lastCull = cull
+      camera.updateMatrixWorld()
+      const frustum = new T.Frustum().setFromProjectionMatrix(
+        new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      )
+      for (const { a, bounds, items } of vis) {
+        let n = 0
+        for (let j = 0; j < bounds.length; j++) {
+          const b = bounds[j]
+          if (quality < 3 && !frustum.intersectsSphere(b)) continue
+          const D = b.center.distanceToSquared(camera.position)
+          if (quality <= 1 && b.radius < 0.85 && D > 225) continue
+          if (quality === 0 && D > 576 && b.radius < 4) continue
+          if ((b.radius < 0.42 && D > 1050) || (b.radius < 1.6 && D > 2200) || (b.radius < 6.5 && D > 6300))
+            continue
+          a.setMatrixAt(n, items[j][0])
+          a.setColorAt(n++, items[j][1])
+        }
+        a.count = n
+        a.instanceMatrix.needsUpdate = true
+        a.instanceColor.needsUpdate = true
       }
-      a.count = n
-      a.instanceMatrix.needsUpdate = true
-      a.instanceColor.needsUpdate = true
     }
     web.render(scene, camera)
   }

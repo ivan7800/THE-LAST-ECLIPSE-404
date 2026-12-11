@@ -26,3 +26,8 @@ Después de cada mecanismo, cruza la escalinata norte y acércate a B. Las nueve
 
 ## Epílogos
 El amanecer requiere compartir cuatro voces o menos. La noche exige al menos cuatro. El nuevo dios requiere dos reliquias y compartir como máximo tres. El mundo sin nombre se abre con al menos 55 de corrupción o ninguna voz compartida. El décimo recuerdo exige compartir seis o más y reunir diez memorias y los cinco testigos. Si hay varias posibilidades, el trono ofrece una elección. Continuar conserva el momento anterior al epílogo.
+
+## Las diez vigilias · beta 0.5
+En cada región se abren alas laterales al norte tras el acertijo principal. Antes de decidir el final o cruzar el umbral, pulsa M y selecciona la vigilia. Toca las campanas con E siguiendo el orden de J o H. Luna tiene una marca, Espina dos y Corona tres. Se puede tocar dos veces la misma campana. Si fallas, la secuencia vuelve a su primera nota. No pierdes vida. Cada primera resolución concede un bálsamo hasta el límite de cinco y resta hasta diez puntos de corrupción. Esto puede afectar al final del mundo sin nombre. Se conserva el compás de la secuencia al guardar. Las diez juntas añaden una coda a cualquiera de los cinco finales.
+
+En la galería mantén a la criatura a la vista para detenerla. En el océano el Ojo devuelve al ahogado a su origen. En la frontera evita los espacios largos ante la carga. En el firmamento una corrupción superior a 50 vuelve al vigía más persistente.
