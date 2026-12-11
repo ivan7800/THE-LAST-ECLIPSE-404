@@ -1,0 +1,12 @@
+{
+ "id":"the-last-eclipse-404",
+ "title":"The Last Eclipse — 404",
+ "subtitle":"The Gods Beyond the Sun",
+ "status":"beta 0.4.0",
+ "url":null,
+ "description":"Tras 317 años sin amanecer, un cuervo entrega a Aldren Voss el anillo de su propia tumba. Explora diez regiones de Vhaldris y decide qué precio pagar por la luz.",
+ "category":"Aventura 3D · Fantasía oscura · Terror cósmico",
+ "languages":["es","en"],
+ "players":1,
+ "images":{"hero":"art/portada.jpg","cover":"art/cover.webp","banner":"art/banner.jpg","icon":"media/512.png","gameplay":"art/region-01.jpg"}
+}

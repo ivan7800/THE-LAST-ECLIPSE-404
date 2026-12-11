@@ -1,0 +1,1558 @@
+import {
+  mapFor,
+  clamp,
+  dist,
+  fresh,
+  next,
+  clear,
+  move,
+  sight,
+  path,
+  goal,
+  needsEye,
+  questions,
+  puzzle,
+  endings,
+  validate,
+  vault,
+} from './world.js'
+import { region, ends, relics, ghosts, letters } from './story.js'
+import { renderer } from './render.js'
+import { soundtrack } from './audio.js'
+const $ = (id) => document.getElementById(id)
+const canvas = $('screen'),
+  panel = $('panel'),
+  sheet = $('sheet'),
+  hud = $('hud'),
+  key = new Set()
+const defaults = {
+  lang: 0,
+  music: 56,
+  air: 54,
+  fx: 65,
+  quality: 2,
+  bright: 105,
+  contrast: 112,
+  fov: 69,
+  sens: 50,
+  pad: 50,
+  invert: false,
+  still: false,
+  flash: false,
+  effects: 80,
+  font: 100,
+  markers: true,
+  compass: true,
+  tips: true,
+  mini: false,
+  difficulty: 1,
+  blade: false,
+  subs: true,
+}
+const bindings = {
+  forward: 'KeyW',
+  back: 'KeyS',
+  left: 'KeyA',
+  right: 'KeyD',
+  use: 'KeyE',
+  eye: 'KeyQ',
+  journal: 'KeyJ',
+  map: 'KeyM',
+  bag: 'KeyI',
+  heal: 'KeyF',
+  hint: 'KeyH',
+  spell: 'KeyR',
+  lure: 'KeyT',
+  dodge: 'Space',
+  run: 'ShiftLeft',
+  sneak: 'KeyC',
+  hit: 'KeyZ',
+  heavy: 'KeyX',
+  block: 'KeyV',
+  pause: 'Escape',
+}
+let ignoreMouse = 0,
+  ward = 0,
+  veil = 0,
+  lastHUD = ''
+let disk
+try {
+  disk = localStorage
+} catch {}
+const store = vault(disk)
+const o = { ...defaults },
+  bind = { ...bindings }
+try {
+  const a = JSON.parse(disk.getItem('tle-options'))
+  for (let k in o)
+    if (
+      typeof a[k] === typeof o[k] &&
+      (typeof o[k] !== 'number' || (Number.isFinite(a[k]) && a[k] >= 0 && a[k] <= 200))
+    )
+      o[k] = a[k]
+  for (let k in bind) if (/^[A-Za-z0-9]{2,18}$/.test(a.bind[k])) bind[k] = a.bind[k]
+} catch {}
+o.quality = clamp(Math.round(o.quality), 0, 4)
+o.lang = Number(!!o.lang)
+o.difficulty = clamp(Math.round(o.difficulty), 0, 2)
+const audio = soundtrack(o)
+let s = null,
+  view,
+  mob = null,
+  mode = 'home',
+  active = false,
+  choice = null,
+  remap = null,
+  back,
+  usingPad = false,
+  tracking = '',
+  notifyTime,
+  combat = 0,
+  trigger = 0,
+  step = 0,
+  elapsed = 0,
+  checkpoint = 0,
+  priorT = 0,
+  oldPad = [],
+  axes = [0, 0, 0, 0],
+  quiet = 0,
+  fxTimer,
+  lookDrag = false,
+  ready = false
+const act = { h: 1.62, attack: 0, block: false }
+const tr = (a) => {
+  let b = String(a).split('|')
+  return b[o.lang] ?? b[0]
+}
+const num = (i) => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][i]
+const line = (n) => tr(region[s.i][n])
+const btn = (a, f, disabled = false) => [tr(a), f, disabled]
+const code = (k) => bind[k].replace(/^Key/, '').replace('ShiftLeft', 'Shift')
+const captions = [
+  'Avanzar|Forward',
+  'Retroceder|Back',
+  'Izquierda|Left',
+  'Derecha|Right',
+  'Interactuar|Interact',
+  'Ojo|Eye',
+  'Diario|Journal',
+  'Mapa|Map',
+  'Inventario|Inventory',
+  'Curar|Heal',
+  'Cuervo|Raven',
+  'Pulso|Pulse',
+  'Distracción|Distract',
+  'Esquivar|Dodge',
+  'Correr|Sprint',
+  'Sigilo|Sneak',
+  'Ligero|Light',
+  'Fuerte|Heavy',
+  'Bloquear|Block',
+  'Pausa|Pause',
+]
+const foes = [
+  'El velador|Watcher',
+  'Monaguillo hueco|Hollow acolyte',
+  'Centinela solar|Solar sentinel',
+  'Desertor|Deserter',
+  'El nervio|The Nerve',
+  'Ahogado|Drowned',
+  'Mancha|Stain',
+  'Usurpador|Usurper',
+  'El vigía|Lookout',
+  'Ángel ciego|Blind angel',
+]
+const spells = [
+  'Pulso · +6 corrupción|Pulse · +6 corruption',
+  'Velo · 12 s de sigilo|Veil · 12 s stealth',
+  'Égida · 10 s de protección|Aegis · 10 s protection',
+]
+const gear = ['Estoque de bronce|Bronze rapier', 'Daga de sal|Salt knife', 'Sable estelar|Star sabre']
+const names = {
+  P: 'Carta|Letter',
+  R: 'El cuervo|The raven',
+  H: 'Santuario|Sanctuary',
+  L: 'Memoria|Memory',
+  T: 'Testigo|Witness',
+  X: 'Umbral|Threshold',
+  G: 'Reja|Grille',
+}
+function name(id) {
+  return id === 'B'
+    ? line(1)
+    : 'ACD'.includes(id)
+      ? line(8 + 'ACD'.indexOf(id))
+      : id === 'R' && s.i
+        ? tr('Testimonio|Testimony')
+        : tr(names[id] || '')
+}
+function notice(a, n = 3300) {
+  clearTimeout(notifyTime)
+  $('msg').textContent = tr(a)
+  notifyTime = setTimeout(() => ($('msg').textContent = ''), n)
+}
+function flash(col) {
+  if (o.flash || !o.effects) return
+  clearTimeout(fxTimer)
+  $('veil').style.backgroundColor = col
+  fxTimer = setTimeout(() => ($('veil').style.backgroundColor = ''), 140)
+}
+function options() {
+  lastHUD = ''
+  try {
+    disk.setItem('tle-options', JSON.stringify({ ...o, bind }))
+  } catch {}
+  document.documentElement.lang = o.lang ? 'en' : 'es'
+  document.documentElement.style.setProperty('--size', o.font / 100)
+  document.body.classList.toggle('still', o.still)
+  audio.levels()
+  canvas.style.filter =
+    'brightness(' +
+    o.bright +
+    '%) contrast(' +
+    o.contrast +
+    '%)' +
+    (s?.eye ? ' hue-rotate(35deg) saturate(1.38)' : '')
+}
+function save(n = 0) {
+  if (s && !store.write(n, s)) {
+    notice('No se pudo guardar. Exporta una copia.|Save failed. Export a copy.')
+    return false
+  }
+  return true
+}
+function buttons() {
+  return [...sheet.querySelectorAll('button:not(:disabled)')]
+}
+function focus(d) {
+  let a = buttons()
+  a[(a.indexOf(document.activeElement) + d + a.length) % a.length]?.focus()
+  audio.sound('click')
+}
+function page(which, title, body, items, prev, head = 'V H A L D R I S', selected = 0) {
+  mode = which
+  back = prev
+  active = false
+  key.clear()
+  axes.fill(0)
+  lookDrag = false
+  document.exitPointerLock?.()
+  hud.hidden = true
+  panel.hidden = false
+  panel.className = which === 'home' ? 'home' : ''
+  notice('')
+  sheet.innerHTML = (title ? '<small>' + tr(head) + '</small><h2>' + tr(title) + '</h2>' : '') + body
+  for (let [a, f, d] of items) {
+    let b = document.createElement('button')
+    b.textContent = a
+    b.setAttribute('aria-label', a)
+    b.disabled = d
+    b.onclick = () => {
+      audio.unlock()
+      audio.sound('click')
+      f()
+    }
+    sheet.append(b)
+  }
+  panel.scrollTop = 0
+  buttons()[selected]?.focus({ preventScroll: true })
+}
+const ret = (f) => btn('Volver|Back', f)
+function home() {
+  s = null
+  mob = null
+  audio.play(0)
+  canvas.hidden = true
+  page(
+    'home',
+    '',
+    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.4.0</span></footer>',
+    [
+      btn('Nueva partida|New game', () =>
+        store.read(0)
+          ? page(
+              'new',
+              'Nueva partida|New game',
+              '<p>' +
+                tr(
+                  'Se sustituirá el autoguardado. Las ranuras manuales se conservan.|This replaces the autosave. Manual slots are kept.',
+                ) +
+                '</p>',
+              [ret(home), btn('Comenzar|Begin', start)],
+              home,
+            )
+          : start(),
+      ),
+      btn('Continuar|Continue', () => begin(store.read(0)), !store.read(0)),
+      btn('Cargar partida|Load game', () => slots(false)),
+      btn('Opciones|Options', () => settings(0)),
+      btn('Controles|Controls', controls),
+      btn('Accesibilidad|Accessibility', () => settings(1)),
+      btn('Créditos|Credits', credits),
+      btn(o.lang ? 'ES · Español' : 'EN · English', () => {
+        o.lang ^= 1
+        options()
+        home()
+      }),
+    ],
+    null,
+  )
+}
+function credits() {
+  page(
+    'credits',
+    'The Last Eclipse',
+    '<p>I. Roig · Estudio 404<br>The Gods Beyond the Sun</p><p>' +
+      tr(
+        'Diseño y producción con asistencia de IA. Música original por síntesis, ilustración generativa y modelos procedurales.|AI-assisted design and production. Original synthesized music, generative artwork and procedural models.',
+      ) +
+      '</p><p>Three.js · MIT<br>Cinzel & Alegreya · SIL OFL</p>',
+    [ret(home)],
+    home,
+  )
+}
+function start() {
+  page(
+    'intro',
+    'La Noche Inmóvil|The Still Night',
+    '<p>' +
+      tr(
+        'Año 317 sin amanecer. Los niños de Vhaldris nacen sin sombra. Esta noche un cuervo ha golpeado el cristal de tu ventana con un anillo de boda.|Year 317 without dawn. The children of Vhaldris are born without shadows. Tonight a raven tapped your window with a wedding ring.',
+      ) +
+      '</p><p><b>' +
+      tr(
+        '«Aldren Voss. Has muerto nueve veces. Esta es la última».|“Aldren Voss. You have died nine times. This is the last.”',
+      ) +
+      '</b></p>',
+    [btn('Seguir al cuervo|Follow the raven', () => begin(fresh())), ret(home)],
+    home,
+    'I　·　Vhaldris',
+  )
+}
+function begin(data) {
+  if (!validate(data)) {
+    notice('Partida ilegible|Unreadable save')
+    return
+  }
+  if (!view)
+    try {
+      view = renderer(canvas)
+    } catch {
+      notice(
+        'Necesitas WebGL 2. Activa la aceleración gráfica.|WebGL 2 required. Enable hardware acceleration.',
+        7000,
+      )
+      return
+    }
+  s = data
+  ward = veil = 0
+  lastHUD = ''
+  tracking = ''
+  elapsed = 0
+  checkpoint = 0
+  quiet = 0
+  act.h = 1.62
+  act.attack = 0
+  act.haunt = 0
+  combat = 0
+  trigger = 0
+  spawn()
+  options()
+  save()
+  resume()
+  notice(num(s.i) + '   ·   ' + line(0), 2200)
+}
+function resume() {
+  lastHUD = ''
+  ignoreMouse = performance.now() + 240
+  mode = 'play'
+  panel.hidden = true
+  canvas.hidden = false
+  active = true
+  hud.hidden = false
+  key.clear()
+  priorT = performance.now()
+  audio.play(s.i + 1)
+  notice('')
+  if (!usingPad)
+    try {
+      canvas.requestPointerLock()?.catch(() => {})
+    } catch {}
+}
+function pause() {
+  if (!s) return
+  save()
+  page(
+    'pause',
+    line(0),
+    '',
+    [
+      btn('Reanudar|Resume', resume),
+      btn('Diario|Journal', journal),
+      btn('Mapa|Map', mapPage),
+      btn('Inventario|Inventory', bag),
+      btn('Guardar partida|Save game', () => slots(true)),
+      btn('Cargar partida|Load game', () => slots(false)),
+      btn('Opciones|Options', () => settings(0)),
+      btn('Controles|Controls', controls),
+      btn('Accesibilidad|Accessibility', () => settings(1)),
+      btn('Menú principal|Main menu', home),
+    ],
+    resume,
+    'Aldren Voss · ' + num(s.i),
+  )
+}
+const prior = () => (s ? pause() : home())
+function slots(write) {
+  let items = []
+  for (let n = write ? 1 : 0; n <= 3; n++) {
+    let old = store.read(n)
+    let label =
+      (n ? tr('Ranura |Slot ') + n : 'Auto') +
+      '　' +
+      (old
+        ? num(old.i) + ' · ' + tr(region[old.i][0]) + ' · ' + Math.floor(old.time / 60) + ' min'
+        : tr('Vacía|Empty'))
+    const commit = () => {
+      if (save(n)) {
+        pause()
+        notice('Guardado|Saved')
+      }
+    }
+    items.push(
+      btn(
+        label,
+        () =>
+          write
+            ? old
+              ? page(
+                  'replace',
+                  '¿Sobrescribir?|Overwrite?',
+                  '',
+                  [ret(() => slots(true)), btn('Confirmar|Confirm', commit)],
+                  () => slots(true),
+                )
+              : commit()
+            : begin(old),
+        !write && !old,
+      ),
+    )
+  }
+  if (s)
+    items.push(
+      btn('Exportar JSON|Export JSON', () => {
+        let a = document.createElement('a')
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }))
+        a.download = 'Vhaldris-' + num(s.i) + '.json'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      }),
+    )
+  items.push(
+    btn('Importar JSON|Import JSON', () => $('file').click()),
+    ret(prior),
+  )
+  page('slots', write ? 'Guardar|Save' : 'Cargar|Load', '', items, prior)
+}
+$('file').onchange = async (e) => {
+  let f = e.target.files[0]
+  e.target.value = ''
+  if (!f) return
+  try {
+    if (f.size > 32768) throw Error()
+    let a = JSON.parse(await f.text())
+    if (!validate(a)) throw Error()
+    page(
+      'import',
+      '¿Usar como autoguardado?|Use as autosave?',
+      '<p>' + tr(region[a.i][0]) + '</p>',
+      [ret(prior), btn('Importar|Import', () => begin(a))],
+      prior,
+    )
+  } catch {
+    notice('Archivo inválido. Sin cambios.|Invalid file. Nothing changed.')
+  }
+}
+const preferences = [
+  [
+    ['quality', 'Gráficos|Graphics', ['Retro', 'Bajo|Low', 'Medio|Medium', 'Alto|High', 'Ultra']],
+    ['fov', 'FOV', [55, 62, 69, 75, 82, 90]],
+    ['sens', 'Ratón|Mouse', [20, 35, 50, 70, 95]],
+    ['pad', 'Mando|Gamepad', [20, 35, 50, 70, 95]],
+    ['invert', 'Invertir Y|Invert Y'],
+    ['blade', 'Arma visible|Show weapon'],
+    ['music', 'Música|Music'],
+    ['air', 'Ambiente|Ambience'],
+    ['fx', 'Efectos|Effects'],
+    ['lang', 'Idioma|Language', ['ES', 'EN']],
+  ],
+  [
+    ['difficulty', 'Dificultad|Difficulty', ['Exploración|Explore', 'Normal', 'Pesadilla|Nightmare']],
+    ['font', 'Texto|Text', [85, 100, 115, 130]],
+    ['bright', 'Brillo|Brightness', [85, 95, 105, 115, 130, 145]],
+    ['contrast', 'Contraste|Contrast', [90, 100, 112, 120, 130]],
+    ['still', 'Reducir movimiento|Reduce motion'],
+    ['flash', 'Reducir destellos|Reduce flashes'],
+    ['effects', 'Intensidad visual|Visual effects'],
+    ['markers', 'Marcadores|Markers'],
+    ['compass', 'Brújula|Compass'],
+    ['tips', 'Ayudas|Hints'],
+    ['mini', 'HUD mínimo|Minimal HUD'],
+    ['subs', 'Subtítulos ambientales|Ambient captions'],
+  ],
+]
+function settings(n, sel = 0) {
+  let items = preferences[n].map(([k, a, v], j) => {
+    const b = typeof o[k] === 'boolean',
+      idx = typeof v?.[0] === 'string'
+    v = v || [0, 20, 40, 60, 80, 100]
+    return btn(tr(a) + '　·　' + (b ? tr(o[k] ? 'Sí|On' : 'No|Off') : idx ? tr(v[o[k]]) : o[k]), () => {
+      o[k] = b ? !o[k] : idx ? (o[k] + 1) % v.length : v[(v.indexOf(o[k]) + 1) % v.length]
+      options()
+      settings(n, j)
+      buttons()[j].scrollIntoView({ block: 'nearest' })
+    })
+  })
+  page(
+    'settings',
+    n ? 'Accesibilidad|Accessibility' : 'Opciones|Options',
+    '',
+    [...items, ret(prior)],
+    prior,
+    '↵　·　' + tr('Cambiar|Cycle'),
+  )
+}
+function controls() {
+  page(
+    'controls',
+    'Controles|Controls',
+    '<div class="log"><p>' +
+      tr(
+        'Ratón o flechas para mirar. Clic izquierdo ataca, derecho bloquea. También puedes arrastrar para girar.|Look with mouse or arrows. Left click attacks, right blocks. You may also drag to turn.',
+      ) +
+      '</p><p>' +
+      Object.keys(bind)
+        .map((k, j) => '<b>' + code(k) + '</b> ' + tr(captions[j]))
+        .join('　') +
+      '</p><p>' +
+      tr(
+        'Mando estándar · Sticks mover/mirar. A interactuar, B esquiva/volver, X ataque, Y Ojo. LB bloqueo, RB correr, LT sigilo, RT fuerte. Cruceta ↑ pista, ↓ curar, ← mapa, → diario. Start pausa, Select inventario, L3 distraer, R3 pulso.|Standard pad · Sticks move/look. A use, B dodge/back, X attack, Y Eye. LB block, RB sprint, LT sneak, RT heavy. D-pad ↑ hint, ↓ heal, ← map, → journal. Start pause, Select inventory, L3 distract, R3 pulse.',
+      ) +
+      '</p></div>',
+    [
+      btn('Reasignar teclas|Rebind keys', () => rebind()),
+      btn('Restablecer teclas|Reset keys', () => {
+        Object.assign(bind, bindings)
+        options()
+        controls()
+      }),
+      ret(prior),
+    ],
+    prior,
+  )
+}
+function rebind(j = 0) {
+  page(
+    'rebind',
+    'Teclado|Keyboard',
+    '',
+    [
+      ...Object.keys(bind).map((k, i) =>
+        btn(tr(captions[i]) + ' · ' + code(k), () => {
+          remap = [k, i]
+          notice('Pulsa una tecla · Esc cancela|Press a key · Esc cancels', 10000)
+        }),
+      ),
+      ret(controls),
+    ],
+    controls,
+    '404',
+    j,
+  )
+  buttons()[j]?.scrollIntoView({ block: 'nearest' })
+}
+function logBook() {
+  return s.mem
+    .map((i) => '<h3>' + num(i) + ' · ' + tr(region[i][0]) + '</h3><p>' + tr(region[i][4]) + '</p>')
+    .join('')
+}
+function stateText() {
+  return s.i === 2 || s.i === 8
+    ? ['A', 'C', 'D'].map((k, j) => name(k) + ' ' + s.dials[j]).join(' · ')
+    : s.i === 7 || s.i === 4
+      ? s.dials.map((v, j) => name('ACD'[j]) + (v ? ' ✓' : ' ○')).join(' · ')
+      : Math.min(3, s.stage) + ' / 3'
+}
+function journal() {
+  let b =
+    '<div class="log"><b>' +
+    tr('Objetivo|Objective') +
+    ' · ' +
+    name(goal(s)) +
+    '</b><p>' +
+    (s.read ? line(2) + '<br>' + line(3) : tr('Acércate a la señal de oro.|Approach the golden sign.')) +
+    '</p>' +
+    stateText() +
+    '<p>' +
+    tr(
+      'Testigos ocultos en I, III, V, VII y IX. Recoge una memoria en cada región antes de cruzar el umbral.|Witnesses hide in I, III, V, VII and IX. Find one memory per region before crossing the threshold.',
+    ) +
+    '</p></div>'
+  page(
+    'journal',
+    line(0),
+    b,
+    [
+      btn('Archivo y decisiones|Archive and decisions', archive),
+      btn('Cartas de Iria|Iria’s letters', lettersPage),
+      btn('Bestiario|Bestiary', bestiary),
+      btn('Mapa|Map', mapPage),
+      ret(resume),
+    ],
+    resume,
+    'Aldren · ' + num(s.i),
+  )
+}
+function archive() {
+  page(
+    'archive',
+    'Archivo|Archive',
+    '<div class="log">' +
+      s.votes
+        .map(
+          (v, i) => '<p>' + num(i) + ' · ' + tr(region[i][1]) + '<br><b>' + tr(region[i][6 + v]) + '</b></p>',
+        )
+        .join('') +
+      logBook() +
+      '</div>',
+    [ret(journal)],
+    journal,
+    s.mem.length + ' / 10',
+  )
+}
+function lettersPage() {
+  let a =
+    '<div class="log"><p>' +
+    tr(
+      'Cada carta comienza en una región impar y tiene respuesta en la siguiente. Busca P en el mapa. Resolver el intercambio reduce la corrupción o restaura la salud.|Every odd region has a letter with an answer in the next. Find P on the map. Finish an exchange to reduce corruption or restore health.',
+    ) +
+    '</p>'
+  for (let i of s.letters) {
+    const d = s.debts[Math.floor(i / 2)]
+    a +=
+      '<h3>' +
+      num(i) +
+      ' · ' +
+      tr(letters[i][0]) +
+      '</h3><p>' +
+      tr(letters[i][1]) +
+      (i % 2 && d ? '<br><b>' + tr(letters[i][d + 3]) + '</b>' : '') +
+      '</p>'
+  }
+  page(
+    'letters',
+    'Cartas de Iria|Iria’s letters',
+    a + '</div>',
+    [ret(journal)],
+    journal,
+    s.letters.length + ' / 10',
+  )
+}
+function bestiary() {
+  page(
+    'beasts',
+    'Bestiario|Bestiary',
+    '<div class="log">' +
+      s.seen
+        .map(
+          (i) =>
+            '<p>' +
+            num(i) +
+            ' · ' +
+            tr(foes[i]) +
+            ' · ' +
+            tr(styles[i % 4]) +
+            (s.slain.includes(i) ? ' †' : '') +
+            '</p>',
+        )
+        .join('') +
+      s.votes.map((v, i) => '<p>' + tr(region[i][1]) + '</p>').join('') +
+      '</div>',
+    [ret(journal)],
+    journal,
+  )
+}
+function mapPage() {
+  let m = mapFor(s),
+    id = tracking || goal(s),
+    a = '<div class="map">'
+  for (let y = m.rows.length - 1; y >= 0; y--)
+    for (let x = 0; x < 9; x++) {
+      let h = x === Math.round(s.x / 5) + 4 && y === Math.round(s.y / 5),
+        t = m.rows[y][x]
+      a +=
+        '<i class="' +
+        (h ? 'here' : t === id ? 'there' : t === '.' ? '' : 'tile') +
+        '">' +
+        (h ? '●' : '.+@'.includes(t) ? '' : t) +
+        '</i>'
+    }
+  a +=
+    '</div><p>● ' +
+    tr('Tú|You') +
+    '　' +
+    Object.keys(m.sites)
+      .filter((k) => !'@G'.includes(k))
+      .map((k) => k + ' ' + name(k))
+      .join(' · ') +
+    '</p>'
+  const track = (k) => {
+    tracking = k
+    resume()
+    if (k === 'P') notice(tr('Carta · |Letter · ') + tr(letters[s.i][0]))
+  }
+  let items = [btn(tr('Principal|Main') + ' · ' + name(goal(s)), () => track(''))]
+  for (let k of 'HLTP') if (m.sites[k]) items.push(btn('◇ ' + name(k), () => track(k)))
+  page('map', line(0), a, [...items, ret(resume)], resume, '↑ N　·　' + tr('Fijar destino|Track destination'))
+}
+function bag() {
+  let b =
+    '<p>' +
+    tr('Recuerdos|Memories') +
+    ' ' +
+    s.mem.length +
+    '/10　·　' +
+    tr('Reliquias|Relics') +
+    ' ' +
+    s.seals.length +
+    '/5<br>' +
+    s.seals.map((i) => tr(relics[i / 2])).join(' · ') +
+    '</p><p>' +
+    tr(
+      'Pulso del Ojo · Repele a cambio de corrupción. La daga consume menos resistencia. El sable inflige más daño.|Eye pulse · Repel at the cost of corruption. The knife uses less stamina. The sabre deals more damage.',
+    ) +
+    '</p>'
+  page(
+    'bag',
+    'Inventario|Inventory',
+    b,
+    [
+      btn(
+        tr('Hechizo|Spell') + ' · ' + tr(spells[s.spell]),
+        () => {
+          s.spell = (s.spell + 1) % (s.mem.length >= 4 ? 3 : s.mem.length >= 2 ? 2 : 1)
+          save()
+          bag()
+        },
+        s.mem.length < 2,
+      ),
+      btn(
+        tr('Beber bálsamo|Drink balm') + ' × ' + s.flask,
+        () => {
+          resume()
+          heal()
+        },
+        !s.flask || s.hp >= 100,
+      ),
+      ...gear.map((g, i) =>
+        btn(
+          (s.weapon === i ? '◆ ' : '') + tr(g),
+          () => {
+            s.weapon = i
+            save()
+            bag()
+          },
+          (i === 1 && !s.mem.length) || (i === 2 && s.seals.length < 2),
+        ),
+      ),
+      ret(resume),
+    ],
+    resume,
+    'Aldren Voss',
+  )
+}
+function nearby() {
+  return Object.values(mapFor(s).sites)
+    .filter((t) => !'@G'.includes(t.id) && dist(t, s) < (t.id === 'B' ? 3.3 : 2.55) && sight(s, s, t))
+    .sort((a, b) => dist(s, a) - dist(s, b))[0]
+}
+function dialog(title, text, items = [btn('Seguir|Proceed', resume)], prev = resume) {
+  page('dialog', title, '<p>' + tr(text) + '</p>', items, prev, num(s.i) + '　·　' + line(0))
+}
+function addInk(n) {
+  s.ink = clamp(s.ink + n, 0, 100)
+}
+function hint() {
+  audio.sound('raven', -0.52)
+  notice(
+    !s.read
+      ? tr('Sigue el rombo dorado. Interactúa de cerca.|Follow the golden diamond. Interact up close.')
+      : s.open
+        ? tr('Sube las gradas del norte.|Climb the northern steps.')
+        : line(3) + '　' + stateText(),
+    7500,
+  )
+}
+function interact() {
+  const t = nearby()
+  if (!t) {
+    notice(
+      'Acércate a la señal. Abre el mapa para trazar una ruta.|Move closer. Open the map to plot a route.',
+    )
+    return
+  }
+  const { id } = t,
+    i = s.i,
+    j = 'ACD'.indexOf(id)
+  if (id === tracking) tracking = ''
+  if (id === 'R') {
+    s.read = true
+    audio.sound('raven')
+    save()
+    const memory =
+      i && s.mem.includes(i - 1)
+        ? '<p>' +
+          tr('El cuervo recuerda|The raven remembers') +
+          ' · ' +
+          tr(region[i - 1][6 + s.votes[i - 1]]) +
+          '</p>'
+        : ''
+    dialog(name(id), line(2) + '<br><br><b>' + line(3) + '</b>' + memory)
+    return
+  }
+  if (id === 'P') {
+    const a = letters[i],
+      k = Math.floor(i / 2)
+    if (!s.letters.includes(i)) s.letters.push(i)
+    save()
+    if (i % 2 && s.letters.includes(i - 1) && !s.debts[k]) {
+      const choose = (d) => {
+        s.debts[k] = d
+        if (d === 1) addInk(-12)
+        else {
+          s.hp = 100
+          s.flask = Math.min(s.flask + 1, 5)
+        }
+        save()
+        audio.sound('heal')
+        dialog(a[0], a[d + 3])
+      }
+      dialog(a[0], a[1], [
+        btn(tr(a[2]) + ' · −12 ' + tr('corrupción|corruption'), () => choose(1)),
+        btn(tr(a[3]) + ' · +✚', () => choose(2)),
+        ret(resume),
+      ])
+    } else
+      dialog(
+        a[0],
+        tr(a[1]) +
+          '<br><br><b>' +
+          tr(
+            i % 2
+              ? s.debts[k]
+                ? a[s.debts[k] + 3]
+                : 'Falta la carta anterior.|The previous letter is missing.'
+              : 'Busca la respuesta en la siguiente región.|Find the reply in the next region.',
+          ) +
+          '</b>',
+      )
+    return
+  }
+  if (id === 'H') {
+    const rest = () => {
+      s.rest = true
+      s.hp = s.st = 100
+      s.flask = 3
+      s.eye = false
+      addInk(-18)
+      options()
+      audio.sound('heal')
+      save()
+      resume()
+      notice('El bronce recuerda tu nombre.|The bronze remembers your name.')
+    }
+    dialog(
+      name(id),
+      'Descansar restablece la salud y tres bálsamos. Disipa 18 de corrupción.|Rest restores health and three balms. Clears 18 corruption.',
+      [btn('Descansar|Rest', rest), btn('Guardar|Save', () => slots(true)), ret(resume)],
+    )
+    return
+  }
+  if (id === 'L') {
+    if (!s.mem.includes(i)) {
+      s.mem.push(i)
+      s.flask = Math.min(5, s.flask + 1)
+      audio.sound('eye')
+      save()
+    }
+    dialog(
+      name(id) + ' · ' + s.mem.length + '/10',
+      line(4) +
+        '<br><br><b>' +
+        tr('Bálsamo|Balm') +
+        ' +' +
+        (48 + s.mem.length * 2) +
+        (s.mem.length >= 5 ? tr(' · Ojo sereno| · Calm Eye') : '') +
+        (s.mem.length >= 8 ? tr(' · Aura de temor| · Aura of fear') : '') +
+        '</b>',
+    )
+    return
+  }
+  if (id === 'T') {
+    if (s.seals.includes(i)) return dialog(name(id), relics[i / 2])
+    if (!s.eye)
+      return notice('Oyes una voz detrás de la piedra. Abre el Ojo.|A voice behind stone. Open the Eye.')
+    const take = (n) => {
+      s.seals.push(i)
+      if (n) addInk(16)
+      else s.hp = Math.max(1, s.hp - 15)
+      save()
+      audio.sound('bell')
+      dialog(name(id), relics[i / 2])
+    }
+    dialog(name(id), ghosts[i / 2], [
+      btn('Compartir el dolor · −15 PS|Share the pain · −15 HP', () => take(0)),
+      btn('Tomar su recuerdo · +16 corrupción|Take their memory · +16 corruption', () => take(1)),
+      ret(resume),
+    ])
+    return
+  }
+  if (id === 'X') {
+    if (s.votes.length <= i)
+      return notice('Todavía te esperan en el trono.|You are still expected at the throne.')
+    let missed =
+      (!s.mem.includes(i) ? name('L') : '') + (i % 2 === 0 && !s.seals.includes(i) ? '　' + name('T') : '')
+    dialog(
+      name(id),
+      tr('No podrás volver atrás.|There is no way back.') +
+        (missed ? '<br>' + tr('Pendiente|Missing') + ' · ' + missed : ''),
+      [btn('Cruzar|Cross', () => begin(next(s))), ret(resume)],
+    )
+    return
+  }
+  if (id === 'B') {
+    if (!s.open) return hint()
+    if (i === 9) return throne()
+    if (s.votes.length > i) return notice(name('X'))
+    audio.play(11)
+    dialog(
+      line(1),
+      line(5) +
+        (s.ink >= 55
+          ? '<br><b>' + tr('El sol habla contigo a la vez.|The sun speaks in unison with you.') + '</b>'
+          : ''),
+      [0, 1]
+        .map((v) =>
+          btn(line(6 + v) + (v ? '　◆ +10' : '　◇ −5'), () => {
+            s.votes.push(v)
+            addInk(v ? 10 : -5)
+            s.hp = Math.min(100, s.hp + (v ? 20 : 8))
+            save()
+            audio.sound('low')
+            resume()
+            notice(
+              tr(
+                v
+                  ? 'Una voz se queda contigo.|A voice stays within you.'
+                  : 'El cuervo repite la voz liberada.|The raven repeats the freed voice.',
+              ) +
+                '　·　' +
+                name('X'),
+            )
+          }),
+        )
+        .concat([ret(resume)]),
+    )
+    return
+  }
+  if (j < 0 || !s.read) return hint()
+  if (s.open) return notice('La reja está abierta.|The gate is open.')
+  const attempt = (a = -1) => {
+    const before = s.inside
+    const result = puzzle(s, id, a)
+    if (result === 'accuse')
+      return dialog(
+        '¿Quién suplanta a un vivo?|Who impersonates the living?',
+        line(3),
+        questions[2][0].map((x, k) => btn(x, () => attempt(k))).concat([ret(resume)]),
+      )
+    if (result === 'eye') return notice(tr('Abre el Ojo|Open the Eye') + ' · ' + code('eye') + ' / Y')
+    if (result === 'wrong') {
+      addInk(3)
+      save()
+      resume()
+      audio.sound('hurt')
+      notice(line(3), 6200)
+      return
+    }
+    if (s.inside !== before) {
+      tracking = ''
+      spawn()
+      flash('#6bd0ff44')
+    }
+    if (i === 1 && s.stage === 1 && Math.abs(s.x) < 2.6 && Math.abs(s.y - 22.5) < 0.48) s.y = 21.9
+    audio.sound(i === 1 ? ['high', 'bell', 'low'][j] : result === 'open' ? 'gate' : 'bell')
+    save()
+    resume()
+    if (i === 0 && id === 'A') {
+      act.haunt = 4
+      quiet = 0
+      audio.sound('ghost', -0.7)
+      dialog(
+        'La décima tumba|The tenth grave',
+        'Bajo la lápida, una mano con tu anillo tira desde dentro de la tierra. En la palma se enciende una raíz.|Beneath the stone a hand wearing your ring pulls from inside the earth. A root lights up in its palm.',
+      )
+    } else
+      notice(
+        result === 'open'
+          ? 'Las gradas se han abierto al norte.|The northern stairs are open.'
+          : i === 3 && j < 2
+            ? tr(
+                j
+                  ? 'El ciervo rojo certifica el paso.|The red stag certifies the pass.'
+                  : 'El paso lleva el sello del ciervo.|The pass bears the stag seal.',
+              )
+            : stateText(),
+        3600,
+      )
+  }
+  if (i === 4 || (i === 3 && j === 2))
+    return dialog(
+      name(id),
+      i === 4 ? line(3) : '¿Qué ruta señalas?|Which route do you signal?',
+      questions[i === 4 ? 0 : 1][j].map((a, k) => btn(a, () => attempt(k))).concat([ret(resume)]),
+    )
+  if (i === 7)
+    return dialog(
+      name(id),
+      [
+        'Nací el primer invierno. Mi madre dibujaba mi sombra con tiza.|I was born the first winter. Mother drew my shadow in chalk.',
+        'Ayer cumplí treinta. Al alba mi sombra cayó sobre el vino.|I turned thirty yesterday. At dawn my shadow fell across the wine.',
+        'Tengo trescientos veinte años. Aún recuerdo cómo mi sombra pisaba la de mi padre.|I am three hundred and twenty. I remember my shadow stepping on my father’s.',
+      ][j],
+      [btn('Anotar|Record', () => attempt())],
+    )
+  attempt()
+}
+function throne() {
+  audio.play(12)
+  const a = endings(s)
+  dialog(
+    line(1),
+    line(5) +
+      '<br><br>' +
+      tr('Voces compartidas|Voices shared') +
+      ' ' +
+      s.votes.filter((v) => !v).length +
+      '/9　·　' +
+      tr('Recuerdos|Memories') +
+      ' ' +
+      s.mem.length +
+      '/10　·　' +
+      tr('Testigos|Witnesses') +
+      ' ' +
+      s.seals.length +
+      '/5',
+    a.map((i) => btn(ends[i][0], () => finish(i))).concat([ret(resume)]),
+  )
+}
+function finish(i) {
+  save()
+  audio.sound('bell')
+  page(
+    'end',
+    ends[i][0],
+    '<p>' +
+      tr(ends[i][1]) +
+      '</p><p><b>' +
+      tr(
+        s.votes[1]
+          ? 'En la catedral, las voces siguen bajo las losas.|In the cathedral the voices remain under the stones.'
+          : 'Los niños de Enna abandonan la catedral de dos en dos.|Enna’s children leave the cathedral in pairs.',
+      ) +
+      '</b></p>' +
+      s.debts.map((d, k) => (d ? '<p>' + tr(letters[k * 2 + 1][d + 3]) + '</p>' : '')).join(''),
+    [
+      btn('Créditos|Credits', () => {
+        s = null
+        credits()
+      }),
+      btn('Menú principal|Main menu', home),
+    ],
+    home,
+    '✦　' + num(i) + '　·　' + tr('Epílogo|Epilogue'),
+  )
+}
+const styles = [
+  'Vigila. Mantén la distancia.|Watches. Keep your distance.',
+  'Rastrea el ruido. Agáchate.|Follows noise. Crouch.',
+  'Teme al Ojo. Úsalo para ahuyentarle.|Fears the Eye. Drive it away.',
+  'Acecha. El Ojo lo descubre.|Stalks. The Eye reveals it.',
+]
+function spawn() {
+  let i = s.i,
+    q = mapFor(s).sites.C
+  mob =
+    s.slain.includes(i) || s.inside
+      ? null
+      : {
+          x: q.x,
+          y: q.y + 1.48,
+          hp: 56 + i * 3,
+          timer: 0,
+          alert: 0,
+          style: i % 4,
+          hidden: i % 4 === 3,
+          home: { x: q.x, y: q.y + 1.48 },
+          lure: 0,
+          fear: 0,
+        }
+}
+function enemy(dt, sprint, crouch) {
+  let b = mob
+  if (!b || o.difficulty === 0 || !s.read) return
+  if (veil > 0) {
+    b.alert = 0
+    b.lure = 0
+    b.fear = 0.3
+    return
+  }
+  let d = dist(s, b),
+    sees = d < 12 && sight(s, b, s),
+    hears = d < (crouch ? 1.8 : sprint ? 12 : 6)
+  if (sees && !s.seen.includes(s.i)) {
+    s.seen.push(s.i)
+    notice(tr(foes[s.i]) + ' · ' + tr(styles[b.style]), 3500)
+  }
+  b.timer -= dt
+  b.lure -= dt
+  b.fear -= dt
+  b.alert -= dt
+  if (s.eye && (b.style === 2 || s.mem.length >= 8)) b.fear = 2
+  if (
+    ((sees && d < (b.style === 0 ? 3.7 : b.style === 1 ? 2 : 6) + s.ink * 0.035) ||
+      (hears && b.style === 1)) &&
+    b.lure <= 0
+  ) {
+    b.alert = 3
+    b.last = { x: s.x, y: s.y }
+  }
+  b.hidden = b.style === 3 && b.alert <= 0 && d > 3
+  if (b.alert > 0 && sees && b.fear <= 0 && b.lure <= 0 && d < 1.58 && b.timer <= 0) {
+    b.timer = 1.48
+    s.hp -= ward > 0 ? 0 : act.block && s.st > 10 ? 3 : o.difficulty === 2 ? 26 : 14
+    if (act.block && !ward) s.st = Math.max(0, s.st - 10)
+    audio.sound('hurt')
+    flash('#b0201966')
+    if (s.hp <= 0) {
+      let a = mapFor(s).sites.H
+      s.x = s.rest ? a.x : 0
+      s.y = s.rest ? a.y - 1.42 : 0
+      s.hp = 85
+      s.flask = 2
+      addInk(6)
+      spawn()
+      save()
+      dialog(
+        'Otra vigilia|Another vigil',
+        'Despiertas con tierra entre los dientes. Conservas tus recuerdos.|You wake with dirt between your teeth. You keep your memories.',
+      )
+      return
+    }
+  }
+  let dest = b.lure > 0 ? b.bait : b.alert > 0 ? b.last : b.home
+  if (b.alert <= 0 && b.style === 1) dest = { x: b.home.x + Math.sin(s.time) * 1.78, y: b.home.y }
+  if (!sight(s, b, dest)) dest = path(s, b, dest)[0]
+  let a = Math.atan2(dest.x - b.x, dest.y - b.y),
+    v = dt * (b.alert > 0 ? 1.82 : 1.04) * (b.fear > 0 ? -1 : 1)
+  if (dist(b, dest) > (b.alert > 0 ? 1.1 : 0.35) || b.fear > 0) {
+    const old = { x: b.x, y: b.y }
+    move(s, b, Math.sin(a) * v, Math.cos(a) * v)
+    if (dist(old, b) < 0.004) move(s, b, Math.cos(a) * v, -Math.sin(a) * v)
+  }
+}
+function heal() {
+  if (s.flask && s.hp < 100) {
+    s.flask--
+    s.hp = Math.min(100, s.hp + 48 + s.mem.length * 2)
+    audio.sound('heal')
+    save()
+  } else notice('No puedes beber ahora.|Cannot drink now.')
+}
+function strike(type) {
+  if (combat > 0) return
+  if (type === 'spell' && s.spell !== 0) {
+    if (s.st < 28) return notice('Falta resistencia|Low stamina')
+    if (s.spell === 1) veil = 12
+    else ward = 10
+    s.st -= 28
+    combat = 1
+    addInk(8)
+    audio.sound('eye')
+    flash('#2d889846')
+    notice(spells[s.spell])
+    return
+  }
+  let spell = type === 'spell',
+    heavy = type === 'heavy',
+    cost = spell ? 14 : (heavy ? 31 : 16) - [0, 5, -2][s.weapon]
+  if (s.st < cost) return
+  s.st -= cost
+  combat = heavy ? 0.84 : spell ? 1.08 : 0.46
+  act.attack = 1
+  if (spell) addInk(6)
+  audio.sound(spell ? 'eye' : 'blade')
+  if (!mob) return
+  let d = dist(s, mob),
+    a = Math.atan2(mob.x - s.x, mob.y - s.y) - s.a
+  if (sight(s, s, mob) && d < (spell ? 8 : heavy ? 3.3 : 2.65) && (spell || Math.cos(a) > 0.39)) {
+    mob.hp -= spell ? 22 : (heavy ? 44 : 23) + [0, -4, 9][s.weapon] + s.seals.length
+    mob.alert = 3
+    mob.last = { x: s.x, y: s.y }
+    if (spell) mob.fear = 2.7
+    audio.sound('hurt')
+    notice(tr(foes[s.i]) + '　' + Math.max(0, mob.hp), 800)
+    if (mob.hp <= 0) {
+      s.slain.push(s.i)
+      mob = null
+      save()
+      audio.sound('low')
+    }
+  }
+}
+function action(k) {
+  if (!active) return
+  if (k === 'use') interact()
+  if (k === 'journal') journal()
+  if (k === 'map') mapPage()
+  if (k === 'bag') bag()
+  if (k === 'pause') pause()
+  if (k === 'hint') hint()
+  if (k === 'heal') heal()
+  if (k === 'eye') {
+    s.eye = !s.eye
+    if (s.eye) addInk(1)
+    options()
+    audio.sound('eye')
+    notice(
+      s.eye ? 'Ojo abierto · La corrupción aumenta|Eye open · Corruption rises' : 'Ojo cerrado|Eye closed',
+      1350,
+    )
+  }
+  if (k === 'dodge' && s.st >= 20) {
+    s.st -= 20
+    trigger = 0.21
+    audio.sound('blade')
+  }
+  if (k === 'lure' && mob) {
+    mob.lure = 6
+    mob.bait = { x: s.x + Math.sin(s.a) * 6, y: s.y + Math.cos(s.a) * 6 }
+    if (!clear(s, mob.bait.x, mob.bait.y, false)) mob.bait = mob.home
+    audio.sound('bell', 0.8)
+  }
+  if (['hit', 'heavy', 'spell'].includes(k)) strike(k)
+}
+function update(dt) {
+  ward = Math.max(0, ward - dt)
+  veil = Math.max(0, veil - dt)
+  s.time += dt
+  elapsed += dt
+  checkpoint += dt
+  quiet += dt
+  combat -= dt
+  trigger -= dt
+  act.attack = Math.max(0, act.attack - dt * 3)
+  act.haunt = Math.max(0, act.haunt - dt)
+  const down = (k) => key.has(bind[k]),
+    pressed = (i) => !!oldPad[i]
+  let turn = Number(key.has('ArrowRight')) - Number(key.has('ArrowLeft')),
+    tilt = Number(key.has('ArrowUp')) - Number(key.has('ArrowDown'))
+  s.a += (turn * 1.95 + axes[2] * o.pad * 0.045) * dt
+  s.pitch = clamp(s.pitch + (tilt * 1.34 - axes[3] * o.pad * 0.033 * (o.invert ? -1 : 1)) * dt, -1.34, 1.34)
+  const crouch = down('sneak') || pressed(6),
+    sprint = (down('run') || pressed(5)) && !crouch && s.st > 3
+  act.block = down('block') || pressed(4) || key.has('Mouse2')
+  act.h += ((crouch ? 1.04 : 1.62) - act.h) * (1 - Math.exp(-dt * 13))
+  let f = Number(down('forward')) - Number(down('back')) - axes[1],
+    r = Number(down('right')) - Number(down('left')) + axes[0]
+  if (trigger > 0 && !f && !r) f = -1
+  let moving = Math.hypot(f, r),
+    v = (dt * (trigger > 0 ? 9 : crouch ? 1.62 : sprint ? 5.85 : 3.34)) / Math.max(1, moving)
+  move(s, s, (Math.sin(s.a) * f + Math.cos(s.a) * r) * v, (Math.cos(s.a) * f - Math.sin(s.a) * r) * v)
+  if (!clear(s, s.x, s.y)) {
+    s.x = s.y = 0
+    s.pitch = s.a = 0
+  }
+  if (moving && elapsed > step) {
+    step = elapsed + (sprint ? 0.33 : crouch ? 0.79 : 0.51)
+    audio.sound([0, 3].includes(s.i) ? 'soil' : 'step')
+  }
+  s.st = clamp(s.st + dt * (moving && sprint ? -14 : combat <= 0 ? 17 : 0), 0, 100)
+  if (s.eye) addInk(dt * (s.mem.length >= 5 ? 0.28 : 0.48))
+  if (s.ink >= 90 && o.difficulty > 0) s.hp = Math.max(Math.min(s.hp, 15), s.hp - dt * 0.42)
+  enemy(dt, sprint, crouch)
+  if (!active) return
+  if (checkpoint > 8) {
+    save()
+    checkpoint = 0
+  }
+  if (
+    quiet > 14 + (s.i % 3) * 3 &&
+    !s.inside &&
+    s.read &&
+    !s.open &&
+    !s.haunts.includes(s.i) &&
+    !(mob?.alert > 0)
+  ) {
+    s.haunts.push(s.i)
+    act.haunt = 3.6
+    quiet = 0
+    audio.sound(s.i === 1 ? 'low' : 'ghost', s.i % 2 ? 0.9 : -0.9)
+    if (o.subs) notice(tr(omens[s.i]), 4000)
+  }
+}
+const omens = [
+  'Tu propia voz te llama desde la tumba.|Your voice calls from the grave.',
+  'Una cuarta campana, bajo tus pies.|A fourth bell beneath your feet.',
+  'Cruje una cadena en el cielo.|A chain creaks in the sky.',
+  'Ruedas sobre grava. Luego, un caballo solo.|Wheels on gravel. Then a lone horse.',
+  'Cuatro golpes detrás del muro.|Four knocks behind the wall.',
+  'Tu madre pronuncia un nombre equivocado.|Mother calls you by the wrong name.',
+  'Se rasga un lienzo en una sala vacía.|A canvas tears in an empty room.',
+  'Los invitados brindan por tu viuda.|The guests raise a toast to your widow.',
+  'Las estrellas deletrean IRIA.|The stars spell IRIA.',
+  'Respiras. El cielo espera su turno.|You breathe. The sky waits its turn.',
+]
+function poll() {
+  let pad = Array.from(navigator.getGamepads?.() || []).find(Boolean)
+  if (!pad) {
+    oldPad = []
+    axes.fill(0)
+    return
+  }
+  axes = axes.map((_, j) => (Math.abs(pad.axes[j] || 0) > 0.19 ? pad.axes[j] : 0))
+  let now = pad.buttons.map((b) => b.pressed)
+  now.forEach((v, j) => {
+    if (!v || oldPad[j]) return
+    usingPad = true
+    audio.unlock()
+    if (!active) {
+      if (j === 0) document.activeElement?.click()
+      if (j === 1 || j === 9) {
+        remap = null
+        back?.()
+      }
+      if (j === 12 || j === 14) focus(-1)
+      if (j === 13 || j === 15) focus(1)
+    } else
+      action(
+        [
+          'use',
+          'dodge',
+          'hit',
+          'eye',
+          'block',
+          'run',
+          'sneak',
+          'heavy',
+          'bag',
+          'pause',
+          'lure',
+          'spell',
+          'hint',
+          'heal',
+          'map',
+          'journal',
+        ][j],
+      )
+  })
+  oldPad = now
+}
+document.addEventListener('keydown', (e) => {
+  usingPad = false
+  audio.unlock()
+  if (!s) audio.play(0)
+  if (remap) {
+    let [k, i] = remap
+    remap = null
+    if (e.code !== 'Escape' && !e.code.startsWith('Arrow') && /^[A-Za-z0-9]{2,18}$/.test(e.code)) {
+      let other = Object.keys(bind).find((x) => bind[x] === e.code)
+      if (other) bind[other] = bind[k]
+      bind[k] = e.code
+      options()
+    }
+    rebind(i)
+    e.preventDefault()
+    return
+  }
+  if (!active) {
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      back?.()
+    }
+    if (['ArrowDown', 'ArrowUp'].includes(e.code)) {
+      focus(e.code === 'ArrowDown' ? 1 : -1)
+      e.preventDefault()
+    }
+    if (!e.repeat && s && ['journal', 'bag', 'map'].includes(mode) && e.code === bind[mode]) resume()
+    return
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  e.preventDefault()
+  key.add(e.code)
+  if (!e.repeat) action(Object.keys(bind).find((k) => bind[k] === e.code))
+})
+document.addEventListener('keyup', (e) => key.delete(e.code))
+document.addEventListener('pointerdown', () => {
+  audio.unlock()
+  if (!s) audio.play(0)
+})
+canvas.addEventListener('mousedown', (e) => {
+  if (!active) return
+  if (e.button === 2) key.add('Mouse2')
+  else if (document.pointerLockElement === canvas) action('hit')
+  else {
+    lookDrag = true
+    try {
+      canvas.requestPointerLock()?.catch(() => {})
+    } catch {}
+  }
+})
+document.addEventListener('mouseup', () => {
+  lookDrag = false
+  key.delete('Mouse2')
+})
+canvas.oncontextmenu = (e) => e.preventDefault()
+document.addEventListener('mousemove', (e) => {
+  if (
+    performance.now() > ignoreMouse &&
+    Math.abs(e.movementX) < 220 &&
+    Math.abs(e.movementY) < 220 &&
+    active &&
+    (lookDrag || document.pointerLockElement === canvas)
+  ) {
+    s.a += e.movementX * o.sens * 0.000045
+    s.pitch = clamp(s.pitch - e.movementY * o.sens * 0.000042 * (o.invert ? -1 : 1), -1.34, 1.34)
+  }
+})
+document.addEventListener('pointerlockchange', () => {
+  if (!document.pointerLockElement && active && !usingPad) pause()
+})
+addEventListener('blur', () => {
+  if (active) pause()
+})
+addEventListener('pagehide', () => {
+  if (active) save()
+})
+function draw() {
+  const m = mapFor(s),
+    id = tracking || goal(s),
+    target = m.sites[id] || m.sites.R,
+    near = nearby()
+  let track = path(s, s, target),
+    to = dist(s, target) < 3 ? target : track.find((a) => dist(a, s) > 1.65) || target,
+    angle = Math.atan2(to.x - s.x, to.y - s.y) - s.a
+  let dir = Math.atan2(Math.sin(angle), Math.cos(angle))
+  const d = Math.round(dist(s, target)),
+    arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][(Math.round((dir * 4) / Math.PI) + 8) % 8]
+  const hudKey = [
+    id,
+    near?.id,
+    arrow,
+    d,
+    Math.round((s.a * 180) / Math.PI),
+    s.stage,
+    Math.ceil(s.hp),
+    Math.round(s.st),
+    Math.floor(s.ink),
+    s.open,
+    s.flask,
+    s.weapon,
+    s.read,
+    s.eye,
+    s.dials.join(),
+    Math.ceil(ward),
+    Math.ceil(veil),
+    o.mini,
+    o.tips,
+    o.compass,
+    o.lang,
+    code('use'),
+    mode,
+  ].join(',')
+  if (lastHUD !== hudKey) {
+    lastHUD = hudKey
+    $('north').textContent = o.compass
+      ? Math.round(((((s.a * 180) / Math.PI) % 360) + 360) % 360) + '°　' + arrow + '　' + d + ' m'
+      : ''
+    $('task').innerHTML = o.mini
+      ? ''
+      : '<small>' +
+        num(s.i) +
+        ' · ' +
+        line(0) +
+        '</small><br>' +
+        name(id) +
+        (needsEye(s, id) && !s.eye ? ' · ' + tr('Abre el Ojo|Open the Eye') : '') +
+        (!s.open && s.read ? '<br>' + stateText() : '')
+    let bar = (n, c) => '<i><u style="width:' + n + '%;background:' + c + '"></u></i>'
+    $('meters').innerHTML = o.mini
+      ? ''
+      : bar(s.hp, '#e25b49') +
+        bar(s.st, '#80c9ab') +
+        bar(s.ink, '#c390eb') +
+        tr('Vida |HP ') +
+        Math.ceil(s.hp) +
+        '　' +
+        tr('Corrupción |Corruption ') +
+        Math.floor(s.ink) +
+        '<br>' +
+        tr(gear[s.weapon]) +
+        ' · ✚ ' +
+        s.flask +
+        (ward || veil
+          ? '<br>' + tr(ward ? 'Égida|Aegis' : 'Velo|Veil') + ' ' + Math.ceil(ward || veil) + ' s'
+          : '')
+    $('prompt').innerHTML = near ? '<kbd>' + code('use') + ' / A</kbd>　' + name(near.id) : ''
+    $('tips').textContent =
+      o.mini || !o.tips
+        ? ''
+        : !s.read && s.i === 0
+          ? tr(
+              'WASD · Mover　 Ratón / flechas · Mirar　 E / A · Interactuar|WASD · Move　 Mouse / arrows · Look　 E / A · Interact',
+            )
+          : ['eye', 'hint', 'journal', 'map', 'bag', 'pause']
+              .map((k) => code(k) + ' ' + tr(captions[Object.keys(bind).indexOf(k)]))
+              .join('　')
+  }
+  view.frame(s, o.still ? 0 : s.time, o, mob, target, [s, ...track], act)
+}
+function frame(t) {
+  poll()
+  if (active) {
+    let dt = clamp((t - priorT) / 1000, 0, 0.1)
+    priorT = t
+    update(dt)
+    if (active) draw()
+  }
+  requestAnimationFrame(frame)
+}
+options()
+home()
+requestAnimationFrame(frame)
+if (typeof PORTABLE === 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:')
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        let worker = reg.installing
+        worker.onstatechange = () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller)
+            notice(
+              'Actualización lista. Cierra las pestañas del juego para aplicarla.|Update ready. Close all game tabs to apply.',
+              6000,
+            )
+        }
+      })
+    })
+    .catch(() => notice('Sin caché offline|Offline cache unavailable'))

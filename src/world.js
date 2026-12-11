@@ -1,0 +1,322 @@
+// North is positive y. Renderer uses (x, height, -y).
+export const U = 5,
+  ids = 'RACDHLTBXP'
+const plans = [
+  '....@.... ...++H... .A.+R+... .+.+++... .+++.+..T ..L..++++ ...C.+... ...+++D.. ....+....',
+  '....@.... ..++R++.. ..+.H.+.. ..A+++D.. ..+.+++.. .L++++++. ..+.+.+.. ..++C++.. ....+....',
+  '....@.... ....R.... .T+++++H. ..+...+.. ..C...A.. ..+...+.. ..++D++.. ....+..L. ....++++.',
+  '....@.... ..++R+... ..+..+.L. .+A..+.+. .++..H++. ..+...+.. ..+++.+.. ....C+++D ....+....',
+  '....@.... ...+R+... ...+.+... .A++.++D. .+..H..+. .+++++++. ...+.+... .L++C++T. ....+....',
+  '....@.... ....R.... .C+++.... ...++++L. .....+... ..A..++H. ..+...+.. ..++++D.. ....+....',
+  '....@.... ..++R++.. ..+...+.. ..++H++.. ..+.A.+.. .L+++++T. ..+.+.+.. ..C+++D.. ....+....',
+  '....@.... ...+R+... .+++++++. .+..H..+. .D.+++.C. .+..A..+. .+++++++. ...+.+.L. ...+++...',
+  '....@.... .+++R+++. .+..+..+. .A..H..D. .+..+..+. .+++C+++. .L..+..T. ....+.... ....+....',
+  '....@.... ....R.... ...+++... ..++H++.. .A+++++C. ..+++++.. ...+.+... ..L+D++.. ....+....',
+]
+export function layout(i, inside = false) {
+  const rows = (
+    inside
+      ? '....@.... ....R.... ....+.... ....H.... ..++A++.. ..+...+.. .+D..+C+. ..+++++.. ....+....'
+      : plans[i]
+  ).split(' ')
+  if (!inside) {
+    const [x, y] = [
+      [-15, 20],
+      [15, 25],
+      [-10, 30],
+      [15, 15],
+      [-15, 20],
+      [-10, 35],
+      [10, 20],
+      [-15, 30],
+      [15, 20],
+      [10, 35],
+    ][i]
+    const row = rows[y / U],
+      j = x / U + 4
+    rows[y / U] = row.slice(0, j) + 'P' + row.slice(j + 1)
+  }
+  rows.push('....G....', '...+++...', '...+B+...', '...+++...', '....X....')
+  const sites = {},
+    tiles = []
+  rows.forEach((s, y) =>
+    [...s].forEach((id, j) => {
+      if (id !== '.') {
+        const t = { x: (j - 4) * U, y: y * U, id }
+        tiles.push(t)
+        if (id !== '+') sites[id] = t
+      }
+    }),
+  )
+  const has = (x, y) => {
+    const a = rows[Math.round(y / U)]?.[Math.round(x / U) + 4]
+    return !!a && a !== '.'
+  }
+  return { rows, sites, tiles, has }
+}
+export const maps = plans.map((_, i) => layout(i)),
+  paint = layout(6, true)
+export const mapFor = (s) => (s.inside ? paint : maps[s.i])
+export const clamp = (a, b, c) => Math.min(c, Math.max(a, b)),
+  dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
+export const height = (y) => clamp((y - 42.5) * 0.4, 0, 2)
+export function fresh() {
+  return {
+    v: 3,
+    i: 0,
+    x: 0,
+    y: 0,
+    a: 0,
+    pitch: 0,
+    hp: 100,
+    st: 100,
+    ink: 0,
+    flask: 3,
+    eye: false,
+    inside: false,
+    read: false,
+    open: false,
+    stage: 0,
+    dials: [0, 0, 0],
+    mem: [],
+    spell: 0,
+    haunts: [],
+    letters: [],
+    debts: [0, 0, 0, 0, 0],
+    seals: [],
+    votes: [],
+    seen: [],
+    slain: [],
+    rest: false,
+    time: 0,
+    weapon: 0,
+  }
+}
+export const set = (s) => [...new Set(s)]
+export function next(s) {
+  return {
+    ...s,
+    i: s.i + 1,
+    x: 0,
+    y: 0,
+    a: 0,
+    pitch: 0,
+    inside: false,
+    read: false,
+    open: false,
+    stage: 0,
+    dials: [0, 0, 0],
+    rest: false,
+    eye: false,
+    flask: Math.max(s.flask, 2),
+    hp: Math.max(65, s.hp),
+  }
+}
+export function clear(s, x, y, body = true) {
+  const m = mapFor(s)
+  if (!Number.isFinite(x + y) || (!s.open && y > 44.3)) return false
+  if (s.i === 1 && s.stage === 1 && Math.abs(x) < 2.55 && Math.abs(y - 22.5) < 0.46) return false
+  for (const u of [-0.36, 0.36]) for (const v of [-0.36, 0.36]) if (!m.has(x + u, y + v)) return false
+  if (body)
+    for (const t of Object.values(m.sites))
+      if (ids.includes(t.id) && Math.hypot(t.x - x, t.y - y) < (t.id === 'B' ? 1.24 : 0.76)) return false
+  return true
+}
+export function move(s, p, dx, dy) {
+  const n = Math.ceil(Math.hypot(dx, dy) / 0.18)
+  if (n > 200 || !Number.isFinite(n)) return
+  for (let j = 0; j < n; j++) {
+    if (clear(s, p.x + dx / n, p.y)) p.x += dx / n
+    if (clear(s, p.x, p.y + dy / n)) p.y += dy / n
+  }
+}
+export function sight(s, p, q) {
+  let n = Math.ceil(dist(p, q) * 3)
+  for (let j = 1; j < n; j++)
+    if (!clear(s, p.x + ((q.x - p.x) * j) / n, p.y + ((q.y - p.y) * j) / n, false)) return false
+  return true
+}
+export function path(s, p, q) {
+  let m = mapFor(s),
+    idx = (v) => [Math.round(v.x / U), Math.round(v.y / U)],
+    goal = String(idx(q)),
+    queue = [[...idx(p), []]],
+    hit = new Set()
+  while (queue.length) {
+    let [x, y, a] = queue.shift(),
+      k = x + ',' + y
+    if (hit.has(k)) continue
+    if (k === goal) return [...a, q]
+    hit.add(k)
+    for (const [u, v] of [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ]) {
+      let X = (x + u) * U,
+        Y = (y + v) * U
+      if (clear(s, X, Y, false) && clear(s, X - (u * U) / 2, Y - (v * U) / 2, false))
+        queue.push([x + u, y + v, [...a, { x: X, y: Y }]])
+    }
+  }
+  return [q]
+}
+export const orders = ['ACD', 'DAC', '', 'ACD', '', 'DAC', 'ACDA', '', '', 'ACD']
+export function goal(s) {
+  if (!s.read) return 'R'
+  if (s.open) return s.votes.length > s.i ? 'X' : 'B'
+  if (orders[s.i]) return orders[s.i][s.stage]
+  if (s.i === 2) return 'ACD'[s.dials.findIndex((a, i) => a !== [2, 1, 3][i])]
+  if (s.i === 8) return 'ACD'[[0, 2, 1].find((i) => !s.dials[i]) === 2 ? 1 : !s.dials[0] ? 0 : 2]
+  return 'ACD'[s.dials.indexOf(0)] || 'C'
+}
+export const needsEye = (s, id) =>
+  (s.i === 0 && id === 'A') || (s.i === 5 && id === 'A') || (s.i === 9 && id === 'D')
+export const answer = [
+  [1, 0, 2],
+  [2, 1, 0],
+  [0, 2, 1],
+]
+export const questions = [
+  [
+    ['Hablar|Speak', 'Callar|Remain silent', 'Cantar|Sing'],
+    ['Reflejo|Reflection', 'Sangre|Blood', 'Vino|Wine'],
+    ['Vela', 'Enna', 'Iria'],
+  ],
+  [
+    ['Azul|Blue', 'Verde|Green', 'Rojo|Red'],
+    ['Cuervo|Raven', 'Ciervo|Stag', 'Lobo|Wolf'],
+    ['Paso rojo|Red pass', 'Paso verde|Green pass', 'Paso azul|Blue pass'],
+  ],
+  [['Enna', 'Mael', 'Vela']],
+]
+export function puzzle(s, id, opt = -1) {
+  let j = 'ACD'.indexOf(id),
+    i = s.i
+  if (!s.read || s.open || j < 0) return 'wait'
+  if (needsEye(s, id) && !s.eye) return 'eye'
+  if (i === 2) {
+    s.dials[j] = (s.dials[j] + 1) % 4
+    s.open = s.dials.join('') === '213'
+  } else if (i === 8) {
+    for (let k of [[0, 1], [1, 2], [1]][j]) s.dials[k] ^= 1
+    s.open = s.dials.every(Boolean)
+  } else if (i === 4) {
+    if (opt !== answer[0][j]) return 'wrong'
+    s.dials[j] = 1
+    s.open = s.dials.every(Boolean)
+  } else if (i === 7) {
+    s.dials[j] = 1
+    if (s.dials.every(Boolean)) {
+      if (opt === -1) return 'accuse'
+      if (opt !== 1) return 'wrong'
+      s.open = true
+    }
+  } else {
+    if (i === 6 && s.inside && id === 'D' && s.stage === 1) {
+      s.dials[2] = 1
+      return 'ok'
+    }
+    if (orders[i][s.stage] !== id) {
+      if (i === 1) s.stage = id === 'D' ? 1 : 0
+      return 'wrong'
+    }
+    if (i === 3 && j === 2 && opt !== 0) return 'wrong'
+    if (i === 6 && id === 'A') {
+      s.inside = !s.inside
+      s.x = 0
+      s.y = 18.6
+      s.a = s.inside ? 0 : Math.PI
+    }
+    s.stage++
+    if (i === 6 && s.stage === 2 && s.dials[2]) s.stage = 3
+    s.open = s.stage === orders[i].length
+  }
+  return s.open ? 'open' : 'ok'
+}
+export function endings(s) {
+  const share = s.votes.filter((v) => v === 0).length
+  return [
+    share <= 4,
+    share >= 4,
+    share <= 3 && s.seals.length >= 2,
+    s.ink >= 55 || share === 0,
+    share >= 6 && s.seals.length === 5 && s.mem.length === 10,
+  ].flatMap((b, i) => (b ? [i] : []))
+}
+export function validate(s) {
+  if (!s || s.v !== 3 || Object.keys(s).sort().join() !== Object.keys(fresh()).sort().join()) return false
+  const int = (x, n) => Number.isInteger(x) && x >= 0 && x <= n
+  if (!int(s.i, 9) || !int(s.stage, 4) || !int(s.weapon, 2) || !int(s.flask, 5)) return false
+  for (const k of ['eye', 'inside', 'read', 'open', 'rest']) if (typeof s[k] !== 'boolean') return false
+  for (let k of ['hp', 'ink', 'st', 'time', 'a', 'pitch', 'x', 'y'])
+    if (!Number.isFinite(s[k]) || Math.abs(s[k]) > 1e8) return false
+  if (
+    s.hp <= 0 ||
+    s.hp > 100 ||
+    s.ink < 0 ||
+    s.ink > 100 ||
+    s.st < 0 ||
+    s.st > 100 ||
+    s.time < 0 ||
+    Math.abs(s.pitch) > 1.4
+  )
+    return false
+  for (let k of ['mem', 'haunts', 'letters', 'seals', 'seen', 'slain', 'votes', 'dials', 'debts']) {
+    let a = s[k]
+    if (
+      !Array.isArray(a) ||
+      a.length > 10 ||
+      !a.every((x) => int(x, k === 'votes' ? 1 : k === 'dials' ? 3 : k === 'debts' ? 2 : s.i))
+    )
+      return false
+    if (!['votes', 'dials', 'debts'].includes(k) && set(a).length !== a.length) return false
+  }
+  if (!int(s.spell, s.mem.length >= 4 ? 2 : s.mem.length >= 2 ? 1 : 0)) return false
+  if (
+    s.debts.length !== 5 ||
+    s.debts.some((d, i) => d && (!s.letters.includes(2 * i) || !s.letters.includes(2 * i + 1)))
+  )
+    return false
+  if (
+    s.seals.some((i) => i % 2) ||
+    s.dials.length !== 3 ||
+    s.votes.length < s.i ||
+    s.votes.length > s.i + Number(s.open && s.i < 9)
+  )
+    return false
+  if ((s.open && !s.read) || s.inside !== (s.i === 6 && s.stage > 0 && s.stage < 4)) return false
+  if (orders[s.i] && s.open !== (s.stage === orders[s.i].length)) return false
+  if (s.i === 7 && s.open && !s.dials.every(Boolean)) return false
+  if ((!orders[s.i] && s.stage !== 0) || (s.i === 2 && s.open !== (s.dials.join('') === '213'))) return false
+  if (
+    [4, 7, 8].includes(s.i) &&
+    (s.dials.some((x) => x > 1) || (s.i !== 7 && s.open !== s.dials.every(Boolean)))
+  )
+    return false
+  return clear(s, s.x, s.y) && !!goal(s)
+}
+export function vault(storage) {
+  const key = (i) => 'tle404-v3-' + i
+  function read(i) {
+    for (let k of [key(i), key(i) + '.bak'])
+      try {
+        let s = JSON.parse(storage.getItem(k))
+        if (validate(s)) return s
+      } catch {}
+    return null
+  }
+  function write(i, s) {
+    if (!validate(s)) return false
+    try {
+      let old = read(i)
+      if (old) storage.setItem(key(i) + '.bak', JSON.stringify(old))
+      storage.setItem(key(i), JSON.stringify(s))
+      return true
+    } catch {
+      return false
+    }
+  }
+  return { read, write }
+}

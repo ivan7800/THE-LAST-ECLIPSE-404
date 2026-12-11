@@ -1,0 +1,17 @@
+# Controles iniciales
+|Acción|Teclado y ratón|Mando estándar|
+|---|---|---|
+|Caminar y mirar|WASD, ratón o flechas|Sticks izquierdo y derecho|
+|Correr, sigilo|Mayús izq., C|RB, LT|
+|Interactuar, Ojo|E, Q|A, Y|
+|Cuervo, mapa, diario|H, M, J|Arriba, izquierda, derecha|
+|Inventario, bálsamo|I, F|Select, abajo|
+|Ataque ligero o fuerte|Clic izquierdo o Z, X|X, RT|
+|Bloqueo, esquiva|Clic derecho o V, espacio|LB, B|
+|Hechizo, distracción|R, T|R3, L3|
+|Pausa|Esc|Start|
+|Menú|Flechas, Intro, Esc|Cruceta, A, B|
+
+En PlayStation con asignación estándar, A corresponde a cruz, B a círculo, X a cuadrado e Y a triángulo. No hay comprobación física de esta equivalencia. La reasignación admite teclas. Pulsa una acción y después la nueva tecla. Una tecla ocupada intercambia funciones. Esc cancela la asignación. Los ejes verticales de ratón y mando comparten inversión. La sensibilidad es independiente.
+
+El navegador puede liberar el ratón con Esc. Pulsa Reanudar y haz clic en el lienzo si hace falta. En un visor que impida capturarlo, arrastra o usa flechas. El audio requiere una interacción inicial. Algunos navegadores requieren un clic o tecla incluso si se usa mando.

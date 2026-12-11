@@ -1,0 +1,30 @@
+from smoke import *
+import subprocess
+src=Path('src/main.js').read_text()+'\n'+Path('tests/harness.js').read_text()
+bundle=subprocess.run(['../node_modules/.bin/esbuild','--bundle','--sourcefile=src/main.js'],input=src,text=True,cwd='src',capture_output=True,check=True).stdout
+with sync_playwright() as p,tempfile.TemporaryDirectory() as profile:
+ b=browser(p,profile)
+ t=b.pages[0];watch(t)
+ t.route('**/eclipse.js',lambda route:route.fulfill(body=bundle,content_type='application/javascript'))
+ t.add_init_script('window.requestAnimationFrame=()=>0');t.goto(url);t.evaluate('qa.setup()')
+ for i in range(10):
+  assert t.evaluate('qa.region()')==i
+  print('region',i+1,t.evaluate('qa.shot()'))
+  save(t,'region-%02d'%(i+1))
+  
+  print(t.evaluate('qa.story()'))
+  if i==6:
+   t.evaluate('qa.shot()');save(t,'inside')
+   assert t.evaluate('qa.resolve()')=='open'
+  t.evaluate('qa.approach()')
+  save(t,'boss-%02d'%(i+1))
+  if i!=9:print('next',t.evaluate('qa.exit()'))
+  else:
+   out=t.evaluate('qa.win(1)');print(out);assert out[0]=='end';save(t,'final')
+ battle=t.evaluate('qa.battle()');print('battle',battle);assert battle==[86,100,True]
+ pad=t.evaluate('qa.pad()');print('pad',pad);assert pad==['pause','play']
+ print('errors',errors);assert not errors
+ outcomes=t.evaluate('qa.otherEndings()')
+ print('outcomes',outcomes)
+ assert len(set(x[1] for x in outcomes))==5 and all(x[0]=='end' for x in outcomes)
+ assert not errors,errors

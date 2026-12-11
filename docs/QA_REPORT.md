@@ -1,0 +1,24 @@
+# Verificación · 11 de diciembre de 2026
+## Resultados reproducibles
+Se auditó FOUNDATION y se ejecutó el test original correctamente. Para la beta se utilizaron Node 24.24.0, Python 3, Playwright y Chromium 158 en Linux. Una segunda instalación en directorio limpio con npm ci --offline, aprovechando la caché local, superó las pruebas. Las dos compilaciones produjeron directorios dist y HTML portátiles idénticos byte a byte.
+
+|Prueba|Evidencia y alcance|
+|---|---|
+|tests/campaign.test.js|5 grupos superados, 0 fallos. Rutas completas con seis distribuciones de voces, controles negativos de final secreto, barreras, peldaños, corrupción de datos y recuperación de copia. Combinaciones de discos y estrellas, cambio de cuadro y acusación incorrecta.|
+|tests/run.py|Se renderizaron diez regiones, diez guardianes, el interior del lienzo y el epílogo secreto. Dos recorridos adicionales con las voces retenidas o cedidas permitieron seleccionar los cinco epílogos por sus botones reales. Se comprobó el daño de contacto de 100 a 86, recuperación a 100 y eliminación del adversario. Un mando simulado abrió y cerró la pausa. Sin errores de consola registrados.|
+|tests/smoke.py|Compilación de distribución sobre HTTP bajo subruta. Inicio, movimiento real con tecla, diario, mapa, inventario, pausa, ranura 1 y Continuar tras cerrar el navegador y recuperar el perfil. Orientación final 0° al reabrir. Recarga sin red y cambio a inglés.|
+|tests/recovery.py|En navegador, exportación JSON, rechazo de posición inválida sin modificar la ranura, importación confirmada y recuperación desde copia tras corromper el autoguardado. Anchura de botones del menú comprobada a 1280 × 800, 1920 × 1080, 960 × 540 y 390 × 844.|
+|tests/portable.py|HTML abierto mediante file con red desactivada. HUD visible, archivos de audio cargados con avance de reproducción.|
+|tests/cache.py|Cambio controlado de versión en una copia temporal. Espera del service worker, activación tras abandonar la página, retirada de la caché previa, conservación de una caché ajena y nueva partida sin conexión.|
+|tests/perf.py|Dos perfiles medidos. Ambos por debajo de la meta en SwiftShader.|
+|Servidor|Respuestas HTTP 200 para entrada y JavaScript comparadas con dist en 127.0.0.1.|
+|Seguridad|npm audit informó cero vulnerabilidades conocidas. Revisar SECURITY.md.|
+
+## Método y límites
+Los registros están en evidence. El recorrido de campaña agrega tests/harness.js al código fuente al compilar para pruebas, pausa el reloj automático y recorre los caminos en pasos mediante tests/route.js. Mueve al personaje con la función de movimiento real, comprueba proximidad, pulsa controles de diálogo y solicita fotogramas explícitos. Usa el modo exploración. El combate se prueba aparte, colocando al enemigo a alcance. Las capturas son de WebGL en Chromium. El recorrido no mide la duración, la dificultad percibida ni la respuesta a acciones humanas en tiempo real.
+
+## Incidencias corregidas
+Se corrigieron una entrada aislada en el bosque, una fila de mapa rota en la quinta región, la construcción de opciones de diálogo, la identificación accesible de botones con adorno y un giro no solicitado al capturar el ratón. Se repitieron los recorridos. También se corrigieron supuestos del arnés de prueba al abrir una segunda conversación y al verificar una caché en una subcarpeta.
+
+## Evaluación interna
+El cierre narrativo, las consecuencias y la portabilidad tienen evidencia funcional. La silueta y paleta de los escenarios ya permiten distinguirlos. La abundancia de pedestales, los gestos limitados de las figuras, el mismo patrón de salida, la IA sencilla y la falta de sesiones humanas impiden justificar una calidad 9,5. El sonido está integrado y reproducible. Quedan por validar la mezcla, la tensión y la repetición en partidas largas. No se asigna nota.

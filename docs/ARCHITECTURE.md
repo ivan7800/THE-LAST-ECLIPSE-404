@@ -1,0 +1,11 @@
+# Arquitectura y migración
+Se auditó FOUNDATION 0.1.0 antes de modificar el proyecto. El archivo world.mjs definía 15 × 11 celdas, colisiones por ejes y tres interacciones. El dibujo por columnas de game.js no podía representar las alturas, perspectivas ni mallas requeridas. El test original pasó. Esta versión conserva la intención y la secuencia de descubrimiento. El guardado original sigue bajo eclipse-save y queda intacto. No hay conversión automática entre mapas incompatibles.
+
+- src/world.js contiene reglas, trazados, búsqueda en anchura, movimiento en pasos de hasta 0,18 unidades, lógica de puzles y persistencia. El eje y crece hacia el norte y se transforma en −Z al dibujar. La altura del observador sigue una rampa continua sobre diez peldaños visibles. Se valida el terreno por las esquinas de la huella y se excluyen los pedestales.
+- src/story.js contiene pares español e inglés, notas, cartas, testigos y epílogos.
+- src/render.js y sky.js generan mallas con semilla, materiales, cielo por fragmento, luces y efectos. Las instancias estáticas se agrupan por forma y material y se descartan por frustum y tamaño. Se libera la escena al cambiar de mapa. Los modelos articulados y los brillos permanecen independientes.
+- src/main.js conecta simulación, Gamepad API, teclado, IA, menús y HUD. Es el módulo de mayor acoplamiento. Conviene extraer combate, vistas y director de eventos antes de ampliar mapas.
+- src/audio.js controla el mezclador, pistas MP3 locales, envolventes, efectos y panorama estéreo. scripts/score.py conserva las partituras y el proceso de síntesis.
+- build.mjs compila con esbuild y genera un service worker a partir del contenido. scripts/portable.mjs incrusta los recursos para ejecutar sin servidor. JavaScript modular y pruebas nativas de Node permiten compilar sin Vite, TypeScript ni un cargador de modelos. Las partidas son pequeñas y se guardan con localStorage, una copia anterior por ranura y validación estricta. La persistencia se limita al origen.
+
+Los importadores validan antes de escribir. Las opciones y las partidas tienen claves separadas. La automatización de navegación se añade solamente a la compilación instrumentada de tests/run.py. No se expone el arnés en la distribución.

@@ -1,0 +1,28 @@
+# Guía de la peregrinación
+## Primeros pasos sin destripes
+
+El camino hacia el cuervo está enfrente. Acércate a menos de dos pasos y pulsa E. Gira a la izquierda tras el pedestal y consulta M. El norte está arriba. La flecha de la brújula guía por tramos y la distancia es en línea recta. Si la ruta pasa por un pedestal, rodéalo por un lado. Q activa el Ojo y deja huellas de luz. Desactívalo al terminar. No hace falta vencer a nadie.
+
+En M se puede fijar la misión, el santuario, la memoria, la carta o el testigo de la zona. La marca P es opcional. Para responder una carta hay que leer la primera de la pareja en la región impar. Las decisiones secundarias afectan al epílogo. Los testigos aparecen en regiones impares. Explora antes de cruzar X. Reserva las tres ranuras para puntos donde quieras probar decisiones alternativas.
+
+El primer hechizo repele. En el inventario puedes cambiar al Velo con dos memorias y a Égida con cuatro. Velo interrumpe la persecución durante doce segundos y Égida evita el daño de contacto durante diez. Ambos cuestan 28 de resistencia y ocho de corrupción. Los efectos temporales y la posición de los enemigos no se guardan.
+
+## Soluciones de campaña · contiene revelaciones
+
+|Región|Acción después de R|
+|---|---|
+|I|Activa Q ante A. Examina C y toca D.|
+|II|Toca D, A, C. La reja central cambia. Si fallas, vuelve a empezar por D.|
+|III|Ajusta A a 2, C a 1 y D a 3. Cada disco vuelve a cero tras el 3.|
+|IV|Carro A, peaje C, torre D. Elige el paso rojo.|
+|V|A requiere callar. C requiere reflejo. D requiere Iria.|
+|VI|Ceniza D, llama A con el Ojo, cuna C.|
+|VII|A abre el lienzo. Dentro, busca C y D y regresa a A. Las cartas se encuentran fuera.|
+|VIII|Escucha a los tres. Mael dice haber visto su sombra al alba, aunque nació durante la Noche Inmóvil. Acúsalo.|
+|IX|Desde 000 toca A, C y D una vez. Para corregir cualquier estado pon la primera estrella a 1 con A, la tercera con C y la segunda con D.|
+|X|Molde A, percha C y silla D con Q. Habla con el Dios en B.|
+
+Después de cada mecanismo, cruza la escalinata norte y acércate a B. Las nueve decisiones se registran en J. La primera opción comparte una voz, la segunda la retiene. Se puede volver a la región en curso antes de confirmar el siguiente umbral.
+
+## Epílogos
+El amanecer requiere compartir cuatro voces o menos. La noche exige al menos cuatro. El nuevo dios requiere dos reliquias y compartir como máximo tres. El mundo sin nombre se abre con al menos 55 de corrupción o ninguna voz compartida. El décimo recuerdo exige compartir seis o más y reunir diez memorias y los cinco testigos. Si hay varias posibilidades, el trono ofrece una elección. Continuar conserva el momento anterior al epílogo.

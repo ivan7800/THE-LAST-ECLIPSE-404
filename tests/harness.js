@@ -1,0 +1,138 @@
+// Appended only to the Playwright build. No runtime entry in dist.
+import { walk } from '../tests/route.js'
+window.qa = {
+  setup() {
+    usingPad = true
+    o.difficulty = 0
+    audio.unlock()
+    begin(fresh())
+  },
+  region() {
+    return s.i
+  },
+  info() {
+    return [s, mode, goal(s)]
+  },
+  shot() {
+    notice('')
+    draw()
+    let g = view.web.getContext()
+    return [
+      view.web.info.render.calls,
+      view.web.info.render.triangles,
+      g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
+    ]
+  },
+  pilot(id, n = 0) {
+    if (!active) throw Error('Paused ' + mode)
+    const a = walk(s, id)
+    if (nearby()?.id !== id) throw Error('unreachable ' + id)
+    if ((needsEye(s, id) || id === 'T') && !s.eye) action('eye')
+    action('use')
+    if (mode === 'dialog') buttons()[n].click()
+    if (mode === 'dialog') buttons()[s.i === 7 && id !== 'P' ? 1 : 0].click()
+    if (s.eye && active) action('eye')
+    if (!validate(s)) throw Error('invalid ' + id)
+    return [a, mode, s.i, goal(s), s.inside]
+  },
+  resolve() {
+    let n = 0
+    while (!s.open && n++ < 15) {
+      const id = goal(s)
+      this.pilot(id, s.i === 4 ? [1, 0, 2]['ACD'.indexOf(id)] : 0)
+      if (s.inside && s.stage === 1) return 'paint'
+    }
+    if (!s.open) throw Error('puzzle ' + s.i)
+    return 'open'
+  },
+  approach() {
+    walk(s, 'B')
+    move(s, s, 0, -2.4)
+    s.a = Math.atan2(-s.x, 55 - s.y)
+    s.pitch = 0.19
+    this.shot()
+  },
+  story() {
+    this.pilot('R')
+    this.pilot('H')
+    this.pilot('P')
+    this.pilot('L')
+    if (s.i % 2 === 0) this.pilot('T')
+    return this.resolve()
+  },
+  exit() {
+    this.pilot('B')
+    if (s.i === 9) return mode
+    this.pilot('X')
+    return s.i
+  },
+  win(n) {
+    this.pilot('B', n)
+    return [mode, sheet.querySelector('h2').textContent]
+  },
+  battle() {
+    o.difficulty = 1
+    begin(fresh())
+    this.pilot('R')
+    walk(s, 'C')
+    s.a = 0
+    mob.x = s.x
+    mob.y = s.y + 1.1
+    mob.timer = 0
+    enemy(0.01, false, false)
+    let low = s.hp
+    heal()
+    combat = 0
+    strike('heavy')
+    combat = 0
+    strike('hit')
+    return [low, s.hp, mob === null]
+  },
+  pad() {
+    const pad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) }
+    navigator.getGamepads = () => [pad]
+    pad.buttons[9].pressed = true
+    poll()
+    pad.buttons[9].pressed = false
+    poll()
+    let a = mode
+    pad.buttons[0].pressed = true
+    poll()
+    pad.buttons[0].pressed = false
+    poll()
+    return [a, mode]
+  },
+  fps() {
+    return new Promise((done) => {
+      let samples = [],
+        start = performance.now(),
+        last = start
+      function tick(now) {
+        samples.push(now - last)
+        last = now
+        if (samples.length === 18) done({ fps: 18000 / (now - start), intervals: samples })
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+  },
+}
+window.qa.otherEndings = function () {
+  let out = []
+  for (let share of [0, 9]) {
+    this.setup()
+    for (let i = 0; i < 10; i++) {
+      if (this.story() === 'paint') this.resolve()
+      if (i < 9) {
+        this.pilot('B', share ? 0 : 1)
+        this.pilot('X')
+      }
+    }
+    const last = structuredClone(s)
+    for (let n = 0; n < endings(last).length; n++) {
+      begin(structuredClone(last))
+      out.push(this.win(n))
+    }
+  }
+  return out
+}

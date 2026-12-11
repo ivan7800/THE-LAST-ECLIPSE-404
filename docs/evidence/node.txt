@@ -1,0 +1,22 @@
+> the-last-eclipse-404@0.4.0-beta.1 test
+> node --test tests/*.test.js
+
+0 4684 [ 0, 2, 3 ]
+3 4684 [ 0, 2 ]
+4 4684 [ 0, 1 ]
+5 4684 [ 1 ]
+6 4684 [ 1, 4 ]
+9 4684 [ 1, 4 ]
+✔ ten routes and five outcomes (3674.766944ms)
+✔ grilles, invalid order, stairs, collision substeps (4.869635ms)
+✔ integrity and backup (0.566112ms)
+✔ puzzle recovery after mistakes and painting round trip (11.371576ms)
+✔ all dial and constellation combinations recover (1.397217ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3794.132529

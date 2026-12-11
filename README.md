@@ -1,0 +1,63 @@
+# THE LAST ECLIPSE — 404
+## The Gods Beyond the Sun · 0.4.0 beta 1
+
+Aventura gótica en primera persona para un jugador. A los 317 años del último amanecer, un cuervo deja un anillo en la ventana de Aldren Voss. Nueve cuerpos llevan la misma inscripción. Tu tarea es averiguar qué mantienen cerrado.
+
+![Menú del juego](art/menu.jpg)
+
+## Jugar ahora
+
+Si usas el ZIP de código de GitHub, ejecuta primero npm ci y npm run build o usa la web precompilada de la raíz. Si usas el paquete de distribución, descomprímelo. Abre **THE-LAST-ECLIPSE-404-beta.html** en un navegador de escritorio con WebGL 2 y aceleración gráfica. El HTML contiene recursos y música. No necesita instalación ni internet. En el menú elige Nueva partida y Seguir al cuervo. Para jugar sin daño de las criaturas selecciona Accesibilidad → Dificultad → Exploración.
+
+En el bosque camina con WASD, gira con el ratón o con las flechas y pulsa E junto al cuervo del pedestal. El rombo señala el destino y la flecha superior sugiere el siguiente tramo. Usa Q ante la lápida, H para la pista y M para elegir destino. Rodea los pedestales. Los caminos se bifurcan. J abre el diario.
+
+El guardado local depende del navegador y del origen. En modo archivo puede cambiar al renombrar o mover el HTML. En pausa usa Guardar partida → Exportar JSON antes de cambiar de equipo, navegador, dirección o modo de arranque. Cargar partida → Importar JSON recupera una copia válida.
+
+## Windows 11 y Linux Mint
+
+El HTML es la opción directa. Para usar la PWA con un origen local estable se incluye un servidor opcional de Python 3.
+
+- En Windows ejecuta JUGAR-Windows.cmd o abre una terminal aquí y ejecuta `py -3 scripts/serve.py`.
+- En Linux Mint ejecuta `sh JUGAR-Linux.sh` o `python3 scripts/serve.py`.
+- Abre http://127.0.0.1:8417/ si no aparece el navegador. Mantén la consola abierta mientras se descarga la primera caché. El servidor responde en el propio equipo y sirve dist. Detenlo con Ctrl+C.
+- En Chrome o Edge, usa la opción de instalación de la barra de direcciones o del menú si está disponible. Tras la primera carga completa, vuelve a abrir la URL para comprobar el modo sin conexión. Para aplicar cambios mantén el servidor disponible y cierra todas las pestañas de esta versión antes de abrirla otra vez.
+- Si el puerto está ocupado, utiliza el HTML o un servidor en otro puerto. Cambiar de puerto crea un espacio de guardado distinto.
+
+Los lanzadores abren el navegador. No se incluyen instaladores nativos. La instalación como aplicación, los mandos y los sistemas operativos de destino requieren validación física.
+
+## Desarrollo reproducible
+
+Se probó Node 24.24.0. Desde la raíz ejecuta los comandos en orden.
+
+```sh
+npm ci
+npm test
+npm run build
+python3 scripts/serve.py
+```
+
+El directorio dist contiene la web lista para servir. El HTML portátil se genera en la raíz. La compilación normal usa el audio ya incluido. Para regenerarlo opcionalmente se necesita Python con NumPy, SciPy y FFmpeg y se ejecuta `python3 scripts/score.py` antes de compilar.
+
+Para repetir la prueba de navegador en Linux con Playwright usa los siguientes comandos. En Windows sustituye python3 por py -3 y usa la ruta de esbuild de tu plataforma para el arnés de tests. Los scripts de pruebas de navegador están orientados a Linux.
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tests/smoke.py
+python3 tests/run.py
+python3 tests/cache.py
+python3 tests/portable.py
+python3 tests/perf.py
+```
+
+La variable CHROME admite la ruta a un Chromium de pruebas. Los scripts de prueba arrancan un servidor efímero solo en loopback. Las pruebas sustituyen capturas de art. Véanse docs/QA_REPORT.md y docs/PERFORMANCE_REPORT.md.
+
+## Desarrollo desde GitHub
+
+La rama main de ivan7800/THE-LAST-ECLIPSE-404 es la base de desarrollo. Crea una rama para cada cambio y verifica la compilación antes de fusionar. Abre index.html desde un servidor HTTP en la raíz o ejecuta npm run build para generar dist y el HTML portátil. Para sincronizar la versión de la raíz, copia eclipse.js y sw.js desde dist después de cada compilación.
+
+En Settings → Pages → Build and deployment selecciona GitHub Actions. En Actions → Eclipse · QA and Pages ejecuta el flujo en main si es necesario. Deben completarse verify y deploy. La URL resultante debe presentar el menú, cargar MP3, conectar el service worker bajo la ruta del repositorio y permitir una partida nueva. Dist y el HTML portátil se regeneran en el flujo. Para cambios posteriores usa una rama, pull request y comprobaciones antes de fusionar. Nunca subas el ZIP como única página.
+
+## Alcance
+
+Campaña compacta de diez regiones, diez encuentros, cinco desenlaces, historias de Iria, español e inglés. Duración sin cronometrar con jugadores. El objetivo de 5–8 horas, el acabado de los personajes y los 30–60 FPS en hardware de referencia continúan pendientes. Para consultar las soluciones, abre docs/PLAYER_GUIDE.md. Para reanudar desarrollo, abre docs/PROJECT_STATE.md.

@@ -1,0 +1,1083 @@
+import * as T from 'three'
+import { mapFor, height, clamp, dist } from './world.js'
+import { firmament, tones, texture } from './sky.js'
+export function renderer(canvas) {
+  const web = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+  const camera = new T.PerspectiveCamera(70, 1, 0.045, 190)
+  const geo = {
+    b: new T.BoxGeometry(),
+    c: new T.CylinderGeometry(0.5, 0.5, 1, 10),
+    s: new T.IcosahedronGeometry(0.5, 0),
+    p: new T.ConeGeometry(0.5, 1, 8),
+    d: new T.OctahedronGeometry(0.5),
+    o: new T.TorusGeometry(0.5, 0.028, 5, 32),
+    l: new T.CylinderGeometry(0.33, 0.51, 1, 5),
+    q: new T.PlaneGeometry(),
+  }
+  let shade,
+    phantom,
+    scene,
+    vis = [],
+    sky,
+    spirit,
+    bird,
+    enemy,
+    gate,
+    shutter,
+    torch,
+    dust,
+    star,
+    water,
+    guide,
+    eye,
+    boss,
+    hand,
+    glints = [],
+    actors = [],
+    m,
+    idx,
+    colors,
+    seed,
+    root,
+    world,
+    stone,
+    halo,
+    accent,
+    batches,
+    materials,
+    look
+  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const dummy = new T.Object3D()
+  function group(x = 0, y = 0, z = 0, parent = scene) {
+    let a = new T.Group()
+    a.position.set(x, y, z)
+    parent.add(a)
+    return a
+  }
+  function part(k, col, x, y, z, w, h = w, d = w, rz = 0, rx = 0, ry = 0, kind = '') {
+    let key = k + kind,
+      mat = materials.get(kind)
+    if (!mat) {
+      mat =
+        kind === 'lit'
+          ? new T.MeshBasicMaterial()
+          : new T.MeshLambertMaterial({
+              map: kind === 'rock' ? stone : null,
+              flatShading: true,
+              side: T.DoubleSide,
+            })
+      materials.set(kind, mat)
+    }
+    dummy.position.set(x, y, z)
+    dummy.scale.set(w, h, d)
+    dummy.rotation.set(rx, ry, rz)
+    dummy.updateMatrix()
+    if (root === world) {
+      if (!batches.has(key)) batches.set(key, { k, mat, items: [] })
+      batches.get(key).items.push([dummy.matrix.clone(), new T.Color(col)])
+    } else {
+      let a = new T.Mesh(geo[k], mat.clone())
+      a.material.color.set(col)
+      a.applyMatrix4(dummy.matrix)
+      root.add(a)
+      return a
+    }
+  }
+  const box = (c, ...a) => part('b', c, ...a),
+    orb = (c, ...a) => part('s', c, ...a),
+    lit = (k, c, x, y, z, w, h = w, d = w, rz = 0, rx = 0, ry = 0) =>
+      part(k, c, x, y, z, w, h, d, rz, rx, ry, 'lit')
+  function rock(c, x, y, z, w, h, d, ry = 0) {
+    part('b', c, x, y, z, w, h, d, 0, 0, ry, 'rock')
+  }
+  function glow(x, y, z, c, size, p = root) {
+    let a = new T.Sprite(
+      new T.SpriteMaterial({
+        map: halo,
+        color: c,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.58,
+        blending: T.AdditiveBlending,
+      }),
+    )
+    a.position.set(x, y, z)
+    a.scale.set(size, size, 1)
+    p.add(a)
+    return a
+  }
+  const brass = 0xb88b4c,
+    bone = 0xd6c6a5,
+    black = 0x100f19
+  function shadow(x, y, z, w, d = w) {
+    const a = new T.Mesh(geo.q, shade)
+    a.position.set(x, y + 0.044, z)
+    a.scale.set(w, d, 1)
+    a.rotation.x = -Math.PI / 2
+    root.add(a)
+  }
+  function spire(x, y, z, h, w, c) {
+    part('c', c, x, y + h * 0.42, z, w, h * 0.84, w, 0, 0, 0, 'rock')
+    for (let j of [0.09, 0.68, 0.81]) part('c', c, x, y + h * j, z, w * 1.14, w * 0.15, w * 1.14)
+    part('p', 0x1b202b, x, y + h, z, w * 1.24, h * 0.47, w * 1.24)
+    for (let j = -1; j <= 1; j++)
+      lit('b', accent, x + j * w * 0.24, y + h * 0.54, z + w * 0.48, w * 0.064, h * 0.105, w * 0.025)
+    part('p', brass, x, y + h * 1.25, z, w * 0.09, h * 0.18, w * 0.09)
+  }
+  function arch(x, y, z, w, h, ang = 0) {
+    const c = colors[3],
+      u = Math.cos(ang),
+      v = Math.sin(ang)
+    for (let s of [-1, 1]) {
+      let a = x + s * w * 0.5 * u,
+        b = z - s * w * 0.5 * v
+      part('c', c, a, y + h * 0.34, b, 0.54, h * 0.68, 0.54, 0, 0, 0, 'rock')
+      for (let l of [0, 0.08, 0.56, 0.63, 0.67])
+        part('c', l === 0.63 ? brass : c, a, y + l * h, b, 0.79, 0.19, 0.79)
+      part('p', c, a, y + h * 0.81, b, 0.51, h * 0.38, 0.51)
+      for (let j = 0; j < 9; j++) {
+        let t = (j + 0.5) / 9,
+          r = (1 - t * t) * w * 0.5
+        // local slope on a pointed archivolt
+        let q = part(
+          'b',
+          j % 3 === 0 ? colors[4] : c,
+          x + s * r * u,
+          y + h * (0.68 + 0.34 * t),
+          z - s * r * v,
+          0.46,
+          Math.hypot(w * t, h * 0.34) / 9 + 0.07,
+          0.5,
+          0,
+          0,
+          0,
+        )
+        let e = new T.Euler(0, ang, s * Math.atan((w * t) / (h * 0.34)), 'YXZ')
+        if (q) q.rotation.copy(e)
+        else {
+          dummy.rotation.copy(e)
+          dummy.updateMatrix()
+          batches.get('b').items.at(-1)[0].copy(dummy.matrix)
+        }
+      }
+    }
+    lit('d', accent, x, y + h, z, 0.24, 0.63, 0.24)
+  }
+  function tree(x, y, z, h) {
+    const c = rand() < 0.5 ? 0x232127 : 0x362b2d
+    function limb(a, b, d, len, w, rx, rz, n) {
+      let dir = new T.Vector3(0, len, 0).applyEuler(new T.Euler(rx, 0, rz))
+      part('l', c, a + dir.x / 2, b + dir.y / 2, d + dir.z / 2, w, len * 1.12, w, rz, rx)
+      a += dir.x
+      b += dir.y
+      d += dir.z
+      if (n > 0)
+        for (let s of [-1, 1])
+          limb(
+            a,
+            b,
+            d,
+            len * (0.68 + rand() * 0.19),
+            w * 0.65,
+            rx + (rand() - 0.5) * 1.15,
+            rz + s * (0.22 + rand() * 0.63),
+            n - 1,
+          )
+      else if (rand() < 0.46)
+        orb(
+          [0x172b2a, 0x293d32, 0x603329, 0x203235][Math.floor(rand() * 4)],
+          a,
+          b,
+          d,
+          len * 1.42,
+          len * 0.62,
+          len * 1.24,
+          rz,
+        )
+    }
+    limb(x, y, z, h * 0.39, h * 0.115, rand() * 0.24 - 0.12, rand() * 0.28 - 0.14, 4)
+    for (let j = 0; j < 6; j++)
+      part('p', c, x + (rand() - 0.5) * 1.1, y + 0.5, z + rand() - 0.5, 0.48, 1.8, 0.57, rand() - 0.5)
+  }
+  function skull(x, y, z, w, c = bone) {
+    orb(c, x, y, z, w, w * 1.12, w * 0.89)
+    box(c, x, y - w * 0.39, z + w * 0.19, w * 0.62, w * 0.56, w * 0.43)
+    for (let s of [-1, 1]) orb(black, x + s * w * 0.21, y, z + w * 0.373, w * 0.31, w * 0.32, w * 0.18)
+    part('d', black, x, y - w * 0.21, z + w * 0.422, w * 0.14, w * 0.2, 0.04)
+    for (let j = -2; j <= 2; j++)
+      box(black, x + w * j * 0.105, y - w * 0.53, z + w * 0.41, 0.017, w * 0.22, 0.025)
+  }
+  function flame(x, y, z) {
+    shadow(x, y, z, 1.86)
+
+    part('c', 0x322826, x, y + 0.51, z, 0.1, 1.02, 0.1)
+    part('l', brass, x, y + 1.1, z, 0.35, 0.27, 0.35, Math.PI)
+    lit('d', 0xff8a30, x, y + 1.43, z, 0.24, 0.73, 0.24)
+    lit('s', 0xffeb9a, x, y + 1.36, z + 0.048, 0.19, 0.43, 0.19)
+    glints.push(glow(x, y + 1.43, z, 0xff7025, 2.65))
+  }
+  function portrait(x, y, z, a, w = 2.7) {
+    const u = Math.cos(a),
+      v = Math.sin(a)
+    function pane(c, i, j, k, b, h, d) {
+      box(c, x + u * i + v * k, y + j, z - v * i + u * k, b, h, d, 0, 0, a)
+    }
+    pane(brass, 0, 0, 0, w, 3.8, 0.2)
+    pane(0x371e21, 0, 0, 0.12, w - 0.16, 3.64, 0.1)
+    pane(0x121323, 0, 0, 0.2, w - 0.31, 3.47, 0.08)
+    let mask = rand() > 0.5
+    for (let j = -1; j <= 1; j++)
+      for (let s of [-1, 1]) pane(0xffcc79, s * (w / 2 - 0.09), j * 1.76, 0.18, 0.16, 0.18, 0.18)
+    orb(mask ? bone : 0x574034, x + 0.24 * v, y + 0.47, z + 0.24 * u, 0.83, 1.22, 0.31, 0, 0, a)
+    orb(0x24101e, x + 0.29 * v, y - 0.88, z + 0.29 * u, 1.83, 1.67, 0.26, 0, 0, a)
+    for (let s of [-1, 1])
+      lit(
+        's',
+        0xff9d66,
+        x + 0.41 * v + s * 0.16 * u,
+        y + 0.54,
+        z + 0.41 * u - s * 0.16 * v,
+        0.095,
+        0.044,
+        0.095,
+      )
+  }
+  function wings(x, y, z, w, c) {
+    for (let s of [-1, 1])
+      for (let j = 0; j < 12; j++) {
+        let t = j / 12
+        part(
+          'l',
+          j % 2 ? c : 0x514058,
+          x + s * w * (0.64 + t * 0.7),
+          y + w * (0.05 + t * 0.66),
+          z - 0.1 * j,
+          0.24 * w,
+          w * (1.9 - t * 0.7),
+          0.15 * w,
+          s * (0.42 + t * 0.82),
+          0.12,
+        )
+      }
+  }
+  function rim(x, y, z, dx, dz) {
+    const i = idx,
+      a = Math.atan2(-dx, -dz),
+      u = Math.cos(a),
+      v = Math.sin(a),
+      c = colors[3],
+      k = colors[4]
+    if ([1, 4, 6, 7].includes(i)) {
+      if (i === 4 && rand() < 0.52)
+        for (let l = 0; l < 9; l++) {
+          let t = (l - 4) * 0.47
+          part(
+            'l',
+            0x39213b,
+            x + u * t + 0.23 * v,
+            y + 5.22,
+            z - v * t + 0.23 * u,
+            0.18,
+            2 + rand() * 2,
+            0.18,
+            0.2 * Math.sin(l),
+          )
+        }
+
+      rock(c, x + dx * 0.27, y + 5, z + dz * 0.27, 5.08, 11, 0.52, a)
+      for (let h of [0.28, 1.23, 5.8, 8.2]) box(k, x, y + h, z, 5.05, 0.14, 0.23, 0, 0, a)
+      if (i === 1) {
+        arch(x, y, z, 4.4, 9, a)
+        for (let j = -3; j <= 3; j++)
+          lit(
+            'b',
+            j % 2 ? 0xa23439 : 0xffae5f,
+            x + j * 0.38 * u + 0.06 * v,
+            y + 4.8,
+            z - j * 0.38 * v + 0.06 * u,
+            0.24,
+            4.6 - 0.42 * Math.abs(j),
+            0.1,
+            0,
+            0,
+            a,
+          )
+        for (let j = 0; j < 12; j++)
+          skull(
+            x + rand() * 2 * u - u + 0.38 * v,
+            y + 0.23 + rand() * 0.79,
+            z - rand() * 2 * v + v + 0.38 * u,
+            0.44 + rand() * 0.28,
+          )
+      } else if (i === 4) {
+        for (let j = -2; j <= 2; j++)
+          orb(
+            0x702035,
+            x + j * 0.68 * u,
+            y + 2.7,
+            z - j * 0.68 * v,
+            0.99,
+            4 + rand() * 2,
+            0.63,
+            j * 0.07,
+            0,
+            a,
+          )
+        orb(bone, x + 0.32 * v, y + 2.85, z + 0.32 * u, 2.6, 1.37, 0.7, 0, 0, a)
+        lit('s', accent, x + 0.6 * v, y + 2.85, z + 0.6 * u, 1, 1, 0.5)
+        orb(black, x + 0.84 * v, y + 2.85, z + 0.84 * u, 0.18, 0.73, 0.16)
+      } else if (i === 6 && rand() < 0.4) {
+        for (let h = 0; h < 5; h++) {
+          box(k, x, y + h * 0.91 + 0.5, z, 4.9, 0.13, 0.42, 0, 0, a)
+          for (let j = -11; j <= 11; j++)
+            box(
+              [0x5e2026, 0x263531, 0x8a6030, 0x281b23][Math.floor(rand() * 4)],
+              x + 0.197 * j * u,
+              y + h * 0.91 + 0.92,
+              z - 0.197 * j * v,
+              0.168,
+              0.52 + rand() * 0.28,
+              0.34,
+              0,
+              0,
+              a,
+            )
+        }
+      } else if (i === 6) portrait(x, y + 3.09, z, a)
+      else {
+        for (let j = -3; j <= 3; j++)
+          orb(0x662339, x + 0.56 * j * u, y + 4.6, z - 0.56 * j * v, 0.71, 8.8, 0.7, 0, 0, a)
+        skull(x + 0.48 * v, y + 3, z + 0.48 * u, 1.55, brass)
+      }
+    } else if (i === 0) {
+      if (rand() < 0.74) tree(x + dx * (1.7 + rand() * 2), y - 0.55, z + dz * 2.7, 6 + rand() * 8)
+      else {
+        rock(0x656055, x, y + 0.63, z, 0.89, 1.64, 0.42, a)
+        box(0x4f4d47, x, y + 1.58, z, 1.26, 0.21, 0.24, 0, 0, a)
+      }
+      for (let j = 0; j < 18; j++)
+        part(
+          'p',
+          j % 3 ? 0x485d3b : 0x735036,
+          x + (rand() - 0.5) * 4 * u,
+          y + 0.12,
+          z - (rand() - 0.5) * 4 * v,
+          0.17,
+          0.3 + rand() * 0.56,
+          0.13,
+          rand() - 0.5,
+        )
+    } else if (i === 3) {
+      if (rand() < 0.35) spire(x + dx * 2, y - 2, z + dz * 2, 5 + rand() * 10, 2.8, c)
+      else
+        for (let j = -2; j <= 2; j++)
+          part(
+            'd',
+            j % 2 ? c : k,
+            x + j * u + dx * 1.3,
+            y - 0.39,
+            z - j * v + dz * 1.3,
+            2.7,
+            2 + rand() * 4,
+            2.3,
+            0.24,
+          )
+    } else if (i === 5) {
+      if (rand() < 0.38) {
+        skull(x + dx * 2, y + 2 + rand() * 4, z + dz * 2, 1 + rand() * 3, 0x525aaa)
+        for (let j = -2; j <= 2; j++)
+          lit(
+            'b',
+            j % 2 ? 0x3e68ca : 0x37a697,
+            x + dx * 2 + j * 0.53 * u,
+            y - 9,
+            z + dz * 2 - j * 0.53 * v,
+            0.028,
+            22 + rand() * 4,
+            0.028,
+          )
+      }
+    } else if (i === 9 && rand() < 0.42) {
+      part('l', c, x + dx * 2, y + 3, z + dz * 2, 2.5, 7, 2.5)
+      wings(x + dx * 2, y + 6, z + dz * 2, 2.7, bone)
+      orb(black, x + dx * 2, y + 6.6, z + dz * 2, 1.2, 1.7, 1.2)
+      lit('o', accent, x + dx * 2, y + 7.7, z + dz * 2, 2, 2, 2, 0, 1.57)
+    } else if (rand() < 0.43) {
+      part('c', c, x, y + 1, z, 0.45, 2, 0.45)
+      part('p', k, x, y + 2.6, z, 0.6, 1.4, 0.6)
+    }
+  }
+  function landscape() {
+    const i = idx,
+      c = colors[3],
+      k = colors[4]
+    if ([0, 2, 3, 9].includes(i)) {
+      for (let j = 0; j < 68; j++) {
+        let a = j * 2.4,
+          r = 52 + rand() * 39
+        let X = Math.sin(a) * r,
+          Z = Math.cos(a) * r - 31
+        for (let l = 0; l < 5; l++)
+          part(
+            'd',
+            i === 3 ? (l % 2 ? 0x691921 : 0x89302a) : 0x182634,
+            X + rand() * 14,
+            -11,
+            Z + rand() * 9,
+            17 + rand() * 19,
+            17 + rand() * 49,
+            21,
+            rand() * 0.58 - 0.29,
+            0.12,
+          )
+      }
+      for (let j = 0; j < 32; j++) {
+        let x = rand() * 32 - 16
+        spire(x, -6, -77 - rand() * 12, (26 - Math.abs(x)) * (rand() * 0.65 + 0.6), 2 + rand() * 4, c)
+      }
+      if (i === 0) {
+        for (let j = 0; j < 38; j++) {
+          let x = (j % 2 ? 1 : -1) * (17 + rand() * 24)
+          tree(x, -2, 14 - rand() * 90, 9 + rand() * 12)
+        }
+        for (let j = 0; j < 5; j++) {
+          let x = -19 - j * 3,
+            z = 1 - j * 9
+          rock(c, x, 1.3, z, 5, 4, 6)
+          part('p', 0x351e24, x, 4.7, z, 6, 3.8, 7, 0, 0, 0.78)
+          lit('b', accent, x + 2.52, 2, z, 0.05, 1, 0.6)
+        }
+        water = new T.Mesh(
+          new T.PlaneGeometry(230, 230),
+          new T.MeshPhongMaterial({
+            color: 0x23545a,
+            specular: 0x99aabb,
+            shininess: 22,
+            normalMap: stone,
+            normalScale: new T.Vector2(0.13, 0.13),
+          }),
+        )
+        water.rotation.x = -Math.PI / 2
+        water.position.y = -0.83
+        scene.add(water)
+      }
+    }
+    if (i === 8 || i === 5 || i === 2) {
+      for (let j = 0; j < 145; j++) {
+        let x = (rand() - 0.5) * 95,
+          z = -rand() * 85,
+          y = rand() * 27 + 7
+        if (i === 8) {
+          lit('d', accent, x, y, z, 0.27, 0.54, 0.27)
+          let r = rand() * 4
+          lit('b', 0x7164ba, x + 2, y + r / 2, z, Math.hypot(4, r), 0.025, 0.025, Math.atan(r / 4))
+        } else part('d', c, x, -rand() * 18 - 2, z, 2, rand() * 8, 2, rand() * 3)
+      }
+    }
+    for (let { x, y: v, id } of m.tiles) {
+      let y = height(v),
+        z = -v
+      if (id === 'G') {
+        for (let j = 0; j < 10; j++) rock(c, x, (j + 1) * 0.2 - 0.22, z + 2.25 - j * 0.5, 5, 0.44, 0.51)
+        arch(0, 0, z, 4.6, 7)
+      } else {
+        rock(c, x, y - 0.41, z, 5, 0.82, 5)
+        if ([2, 5, 8, 9].includes(i)) {
+          part('p', 0x26263b, x, y - 4.1, z, 6.8, 7, 6.8, Math.PI)
+          box(k, x, y - 0.37, z, 5.08, 0.12, 5.08)
+        }
+        if ([1, 6, 7, 9].includes(i) && x === 0) {
+          box(i === 9 ? 0xd4b680 : 0x621427, x, y + 0.015, z, 2.52, 0.025, 5)
+          for (let s of [-1, 1]) box(brass, s * 1.12, y + 0.031, z, 0.046, 0.014, 5)
+        }
+        if ([0, 3].includes(i))
+          for (let j = 0; j < 21; j++)
+            orb(
+              j % 2 ? 0x3e4444 : 0x70624d,
+              x + rand() * 4.9 - 2.45,
+              y,
+              z + rand() * 4.9 - 2.45,
+              0.07 + rand() * 0.33,
+              0.06,
+              0.24,
+            )
+        if (i === 3 && id === 'A') {
+          box(k, x, y + 1, z, 1.7, 0.45, 1.6)
+          for (let s of [-1, 1]) part('o', brass, x + s * 0.85, y + 0.54, z, 1.2, 1.2, 1.2, 0, 0, 1.57)
+        }
+        if (i === 1 || i === 7) rock(c, x, 11, z, 5.02, 0.37, 5.02)
+        if ((i === 1 && v % 10 === 0) || (i === 7 && v % 15 === 0) || (i === 9 && v % 20 === 0))
+          arch(x, y, z, 4.87, 10)
+        if (i === 2 && v % 10 === 0) {
+          part('o', k, x, y - 0.2, z, 7, 7, 7, 0, 1.57)
+        }
+      }
+      for (let [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ])
+        if (!m.has(x + 5 * dx, v - 5 * dz)) {
+          const a = x + dx * 2.5,
+            b = z + dz * 2.5
+          if (id !== 'G') rim(a, y, b, dx, dz)
+          box(k, a, y + 0.08, b, dx ? 0.18 : 5, 0.21, dz ? 0.18 : 5)
+          if ([0, 3].includes(i)) {
+            for (let j = 0; j < 11; j++) {
+              let rx = a - dx * (0.2 + rand() * 0.51) + dz * (rand() - 0.5) * 4.7,
+                rz = b - dz * (0.2 + rand() * 0.5) + dx * (rand() - 0.5) * 4.7
+              for (let l = 0; l < 4; l++)
+                part(
+                  'p',
+                  l % 2 ? 0x475332 : 0x615331,
+                  rx,
+                  y + 0.11,
+                  rz,
+                  0.056,
+                  0.12 + rand() * 0.53,
+                  0.043,
+                  (l - 2) * 0.35,
+                )
+              if (j % 2)
+                part('d', rand() < 0.5 ? 0x913617 : 0xa26624, rx, y + 0.15, rz, 0.13, 0.06, 0.17, 0.6)
+            }
+          }
+
+          if ((v % 15 === 0 || id === '@') && dx && id !== 'G') flame(a - dx * 0.45, y, b)
+        }
+    }
+    arch(0, 2, -65, 3.5, 5.8)
+    if (i === 0) {
+      arch(0, 0, -15, 4.88, 5.4)
+      for (let x of [-1, 1]) {
+        box(0x392c22, x * 2.35, 0.49, -8, 0.099, 0.085, 10.5)
+        spire(x * 4.4, -1, -15, 10, 3.4, c)
+        for (let j = 0; j < 4; j++)
+          spire(x * (3.25 + j * 0.65), -0.3, -13.7, 4.2 + rand() * 3, 0.63, 0x423e39)
+        for (let j = 0; j < 6; j++) part('c', brass, x * 2.35, 0.24, -3 - j * 2, 0.15, 0.68, 0.15)
+      }
+    }
+  }
+  function shrine(t) {
+    const { id, x } = t,
+      z = -t.y,
+      y = height(t.y),
+      i = idx
+    if ('BG@'.includes(id)) return
+    const col = id === 'H' ? 0x71ebf6 : id === 'L' || id === 'T' ? 0x8bcaff : accent
+    shadow(x, y, z, 4.4, 4.4)
+    if (id === 'X') {
+      lit('o', accent, x, 4.1, z, 3.1)
+      glow(x, 4, z, accent, 5)
+      return
+    }
+    for (let j = 0; j < 3; j++)
+      part(
+        'c',
+        j === 1 ? brass : colors[3],
+        x,
+        y + [0.09, 0.24, 0.68][j],
+        z,
+        [1.34, 1.14, 0.91][j],
+        [0.18, 0.13, 0.8][j],
+        [1.34, 1.14, 0.91][j],
+      )
+    part('c', brass, x, y + 1.1, z, 1.15, 0.095, 1.15)
+    if (id === 'P') {
+      box(0x632217, x, 1.27, z, 0.84, 0.16, 0.51, 0, 0.33)
+      box(bone, x, 1.36, z, 0.78, 0.051, 0.47, 0, 0.33)
+      for (let j = 0; j < 4; j++)
+        box(
+          0x39211c,
+          x - 0.05,
+          1.43 - j * 0.024,
+          z - 0.12 + j * 0.077,
+          0.51 - j * 0.04,
+          0.008,
+          0.021,
+          0,
+          0.33,
+        )
+      part('c', 0xb61917, x + 0.24, 1.39, z + 0.09, 0.15, 0.07, 0.15, 0, 0.33)
+      lit('d', 0xffdc93, x, 1.81, z, 0.075, 0.29, 0.075)
+      glow(x, 1.61, z, 0xffcb66, 1.46)
+      return
+    }
+    if (m.sites.P === undefined && id === 'A') {
+      portrait(x, 2.29, z, 0)
+      lit('o', col, x, 2, z + 0.5, 1.6)
+      return
+    }
+    if (id === 'R' && i === 0) return
+    if (id === 'R') {
+      if (i === 1) {
+        skull(x, 1.53, z, 0.68)
+        part('p', brass, x, 2.04, z, 0.52, 0.8, 0.55)
+      } else if (i === 2) {
+        part('o', brass, x, 1.94, z, 1.55)
+        lit('s', accent, x, 1.94, z, 0.5)
+      } else if (i === 3) {
+        for (let j of [-1, 1]) part('l', 0x702433, x + j * 0.26, 1.55, z, 0.31, 1.1, 0.42, j * 0.38)
+        part('c', 0x312a29, x, 2.1, z, 0.61, 0.47, 0.6)
+      } else if (i === 4) {
+        orb(0xb72331, x, 1.73, z, 0.89, 1.08, 0.87)
+        lit('s', accent, x, 1.73, z + 0.39, 0.51, 0.33, 0.2)
+        orb(black, x, 1.73, z + 0.5, 0.09, 0.26, 0.09)
+      } else if (i === 5) {
+        skull(x, 1.79, z, 0.76, 0x8097f8)
+        lit('o', accent, x, 2.39, z, 0.84, 0.84, 0.84, 0, 1.57)
+      } else if (i === 6) {
+        portrait(x, 1.89, z, 0, 2)
+      } else if (i === 7) {
+        skull(x, 1.79, z, 0.8, brass)
+        for (let j = -2; j <= 2; j++) part('p', brass, j * 0.15, 2.22, z, 0.23, 0.69, 0.19, -j * 0.21)
+      } else if (i === 8) {
+        for (let j = 0; j < 3; j++) part('o', brass, x, 1.92, z, 1.6, 1.6, 1.6, 0, j * 0.7, j * 0.45)
+        lit('d', accent, x, 1.92, z, 0.62, 1.08, 0.62)
+      } else wings(x, 1.62, z, 0.81, bone)
+      glow(x, 1.86, z, accent, 2.1)
+      return
+    }
+    if (id === 'H') {
+      lit('d', col, x, y + 1.85, z, 0.44, 1.31, 0.44)
+      part('o', brass, x, y + 1.9, z, 1.6)
+      for (let j = 0; j < 7; j++) {
+        let a = j * 0.897
+        lit('b', 0xffdba6, x + 0.72 * Math.cos(a), 0.25, z + 0.72 * Math.sin(a), 0.078, 0.5, 0.078)
+      }
+    } else if (id === 'L') {
+      box(bone, x, 1.33, z, 0.8, 0.08, 0.56, 0, 0.33)
+      lit('o', col, x, 1.92, z, 0.47)
+    } else if (id === 'T') {
+      skull(x, 1.7, z, 0.88)
+      lit('o', col, x, 2.32, z, 1, 1, 1, 0, 1.57)
+    } else if (id === 'R') {
+      return
+    } else if (i === 1 || (i === 0 && id === 'D')) {
+      part('l', brass, x, 1.83, z, 1.12, 0.97, 1.12)
+      part('c', brass, x, 1.38, z, 1.29, 0.17, 1.29)
+      orb(brass, x, 1.23, z, 0.24)
+      part('o', brass, x, 2.39, z, 0.36)
+    } else if (i === 6) {
+      portrait(x, 2.29, z, 0)
+      if (id === 'A') lit('o', col, x, 2, z + 0.5, 1.6)
+    } else if (i === 0) {
+      rock(colors[3], x, 1.6, z, 0.82, 1.22, 0.42)
+      lit('b', accent, x, 1.74, z + 0.219, 0.05, 0.69, 0.03)
+      lit('b', accent, x, 1.84, z + 0.22, 0.45, 0.05, 0.03)
+    } else if (i === 4 || i === 7 || i === 5) skull(x, 1.82, z, 1.04, i === 4 ? 0xbb393b : bone)
+    else {
+      for (let j = 0; j < 3; j++) part('o', brass, x, 1.96, z, 1.72, 1.72, 1.72, 0, j * 0.63, j * 0.24)
+      lit('d', col, x, 1.96, z, 0.54, 0.81, 0.54)
+    }
+    glow(x, 1.96, z, col, 2.47)
+  }
+  function figure(i, hostile) {
+    const g = (root = group()),
+      c = hostile
+        ? 0x291e31
+        : [
+            0x16232a, 0x765957, 0x362b4b, 0x621a24, 0x751724, 0x273b71, 0x4c1026, 0x632336, 0x15142a,
+            0x615145,
+          ][i]
+    if (!hostile && i === 2) {
+      for (let j = 0; j < 3; j++) {
+        part('o', brass, 0, 1.94, 0, 2.1 + j * 0.41, 2.1 + j * 0.41, 2.1 + j * 0.41, 0, j * 0.66, 0.45 * j)
+      }
+      orb(black, 0, 1.94, 0, 1.74)
+      lit('o', accent, 0, 1.94, 0.39, 1.69)
+      for (let j = 0; j < 24; j++) {
+        let a = (j * Math.PI) / 12
+        part(
+          'p',
+          j % 2 ? brass : bone,
+          1.32 * Math.sin(a),
+          1.94 + 1.32 * Math.cos(a),
+          0,
+          0.1,
+          j % 2 ? 0.77 : 1.55,
+          0.14,
+          -a,
+        )
+      }
+      for (let j = -1; j < 2; j++) lit('d', accent, j * 0.35, 1.85, 0.89, 0.12, 0.32, 0.11)
+    } else if (!hostile && i === 5) {
+      for (let j = 0; j < 9; j++) {
+        let a = j * 2.399
+        skull(Math.sin(a) * 1.12, 1 + j * 0.29, 0.49 * Math.cos(a), 0.53, 0x8297ca)
+        for (let k = 0; k < 4; k++)
+          lit(
+            'b',
+            k % 2 ? 0x347a86 : 0x4064b7,
+            Math.sin(a) * 1.12 + k * 0.06,
+            0.48 + j * 0.145,
+            0.49 * Math.cos(a),
+            0.016,
+            1 + j * 0.29,
+            0.017,
+          )
+      }
+      lit('o', accent, 0, 1.96, -0.55, 3.54)
+      skull(0, 1.92, 0.1, 1.15, bone)
+    } else if (!hostile && i === 8) {
+      orb(black, 0, 2, 0, 2.36)
+      lit('o', 0x886adc, 0, 2, 0.37, 2.33)
+      for (let j = 0; j < 46; j++) {
+        let a = j * 2.4,
+          r = 0.17 + j * 0.021
+        lit(
+          'd',
+          j % 3 ? accent : bone,
+          Math.cos(a) * r,
+          2 + Math.sin(a) * r,
+          1.13 - r * 0.23,
+          0.06,
+          0.12,
+          0.06,
+        )
+      }
+      for (let j = 0; j < 9; j++) {
+        let a = j * 0.698
+        for (let k = 0; k < 6; k++) {
+          let r = 1.28 + k * 0.135,
+            b = a + k * 0.14
+          part(
+            'l',
+            k === 5 ? brass : 0x33244b,
+            Math.sin(b) * r,
+            2 + r * Math.cos(b),
+            -0.22 + k * 0.12,
+            0.34 - k * 0.036,
+            0.43,
+            0.32 - k * 0.034,
+            -b - 0.84,
+          )
+        }
+      }
+    } else if (i === 4 && !hostile) {
+      for (let j = 0; j < 18; j++) {
+        let a = j * 0.349
+        orb(c, Math.sin(a), 1.53 + 1.29 * Math.cos(a), 0, 0.62, 0.66, 0.55)
+        part('p', bone, 0.84 * Math.sin(a), 1.53 + 1.07 * Math.cos(a), 0.22, 0.19, 0.63, 0.17, Math.PI - a)
+      }
+      lit('s', accent, 0, 1.55, 0, 1.1, 0.63, 0.5)
+      orb(black, 0, 1.54, 0.26, 0.23, 0.69, 0.16)
+    } else {
+      part('l', c, 0, 0.78, 0, 1.14, 1.64, 0.85)
+      for (let j = -3; j <= 3; j++)
+        part('p', j % 2 ? c : 0x221b2a, 0.122 * j, 0.71, 0.29, 0.24, 1.49, 0.21, j * 0.067)
+      part('l', hostile ? c : colors[4], 0, 1.49, 0, 0.85, 0.81, 0.59, Math.PI)
+      orb(black, 0, 2.04, 0, 0.68, 0.83, 0.68)
+      if (i === 1 || i === 7 || i === 5) skull(0, 2, 0.19, 0.54)
+      if (i === 6 && !hostile) {
+        for (let side of [-1, 1]) {
+          box(brass, side * 1.13, 1.85, -0.54, 0.12, 3.65, 0.18)
+          box(brass, 0, 1.85 + 1.79 * side, -0.54, 2.38, 0.13, 0.18)
+          for (let j = 0; j < 7; j++) part('d', bone, side * 1.13, 0.37 + j * 0.5, -0.4, 0.15, 0.22, 0.11)
+        }
+        for (let j = 0; j < 6; j++) {
+          let a = j * 1.047
+          orb(0x664063, 0.43 * Math.sin(a), 2.33 + 0.46 * Math.cos(a), 0.03, 0.22, 0.63, 0.24, -a)
+          lit('s', accent, 0.43 * Math.sin(a), 2.33 + 0.46 * Math.cos(a), 0.16, 0.093, 0.062, 0.1)
+        }
+      }
+      if (i === 3 && !hostile) {
+        for (let j = 0; j < 6; j++) {
+          part('l', j % 2 ? 0x514548 : 0x454451, 0, 1.01 + j * 0.123, 0, 0.78 + j * 0.037, 0.2, 0.77)
+        }
+        box(0x535360, 0, 2.1, 0, 0.6, 0.62, 0.55)
+        box(0x100710, 0, 2.06, 0.31, 0.58, 0.13, 0.086)
+        part('c', 0x471327, -0.88, 1.24, 0.32, 1.17, 0.23, 1.17, 0, 1.57)
+        part('o', brass, -0.88, 1.24, 0.47, 1.1)
+        part('d', brass, -0.88, 1.24, 0.51, 0.37, 0.75, 0.19)
+        part('d', 0xa8becd, 0.87, 0.55, 0.44, 0.17, 1.38, 0.1)
+      }
+      if (i === 0) {
+        part('p', 0x514950, 0, 1.94, 0.53, 0.36, 0.83, 0.33, 0, 1.79)
+      }
+      for (let s of [-1, 1]) {
+        orb(brass, s * 0.435, 1.78, 0, 0.47, 0.29, 0.54)
+        part('l', c, s * 0.62, 1.38, 0.05, 0.32, 1.01, 0.36, s * 0.4)
+        orb(bone, s * 0.81, 0.98, 0.15, 0.19, 0.32, 0.23)
+        lit('s', hostile ? 0xff4433 : accent, s * 0.119, 2.077, 0.329, 0.094, 0.049, 0.079)
+        if (i === 7 || i === 5) skull(s * 0.68, 2.43, 0.04, 0.47)
+        if (i === 0 || i === 3 || i === 8) part('p', brass, s * 0.31, 2.42, 0, 0.23, 0.78, 0.22, -s * 0.43)
+      }
+      if (!hostile) {
+        lit('o', accent, 0, 2.16, -0.37, 1.68)
+        if ([0, 2, 9].includes(i)) wings(0, 1.77, -0.27, 1.14, i === 9 ? bone : 0x25212b)
+        if (i === 1 || i === 6) {
+          part('c', brass, 0.81, 1.47, 0.19, 0.05, 2.94, 0.05)
+          part('o', brass, 0.81, 3.09, 0.19, 0.48)
+        }
+        for (let j = -2; j <= 2; j++) part('p', brass, j * 0.119, 2.42, 0.12, 0.17, 0.42, 0.18, -j * 0.12)
+      }
+    }
+    shadow(0, -0.045, 0, 4)
+    g.scale.setScalar(hostile ? 1 : 1.88)
+    return g
+  }
+  function raven() {
+    let g = (root = group())
+    orb(0x162436, 0, 0.32, 0, 0.41, 0.53, 0.78, 0, -0.35)
+    orb(black, 0, 0.61, 0.29, 0.41)
+    part('p', 0x463d3c, 0, 0.59, 0.63, 0.183, 0.47, 0.17, 0, 1.64)
+    for (let s of [-1, 1]) {
+      lit('s', accent, s * 0.17, 0.65, 0.38, 0.064)
+      part('c', black, s * 0.1, 0.14, 0, 0.038, 0.29, 0.04)
+      let wing = (root = group(s * 0.14, 0.45, 0, g))
+      for (let j = 0; j < 6; j++)
+        part(
+          'l',
+          j % 2 ? 0x192139 : 0x0b121e,
+          s * (0.42 - j * 0.022),
+          -0.028,
+          -j * 0.12,
+          0.16,
+          1 - j * 0.049,
+          0.15,
+          s * 1.39,
+          0.12,
+        )
+      wing.name = 'wing'
+      wing.userData.s = s
+      root = g
+    }
+    for (let j = -2; j <= 2; j++) part('l', black, j * 0.044, 0.24, -0.54, 0.1, 0.76, 0.13, 0, 1.67, j * 0.08)
+    return g
+  }
+  function load(s) {
+    if (scene) {
+      scene.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose()
+        if (!o.isSprite && o.geometry && !Object.values(geo).includes(o.geometry)) o.geometry.dispose()
+        o.material?.dispose()
+      })
+      stone.dispose()
+      halo.dispose()
+    }
+    m = mapFor(s)
+    idx = s.inside ? 8 : s.i
+    colors = tones[idx]
+    accent = colors[5]
+    seed = 7124 + idx
+    glints = []
+    scene = new T.Scene()
+    scene.add(camera)
+    camera.clear()
+    scene.background = new T.Color(colors[0])
+    scene.fog = new T.FogExp2(colors[0], idx === 0 ? 0.033 : 0.024)
+    sky = firmament(idx)
+    sky.renderOrder = 99
+    scene.add(sky)
+    scene.add(new T.HemisphereLight(idx === 3 ? 0xffb49b : 0xc2dcff, 0x825342, 1.52))
+    let sun = new T.DirectionalLight(idx === 0 ? 0xcffaff : 0xffe6c1, 2.23)
+    sun.position.set(6, 10, -8)
+    scene.add(sun)
+    torch = new T.PointLight(0xffbb78, 14, 9, 1.6)
+    scene.add(torch)
+    batches = new Map()
+    materials = new Map()
+    water = null
+    stone = texture('stone', rand)
+    halo = texture('halo', rand)
+    shade = new T.MeshBasicMaterial({
+      map: halo,
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+    })
+    vis = []
+    root = world = group()
+    landscape()
+    for (let t of Object.values(m.sites)) shrine(t)
+    for (let { k, mat, items } of batches.values()) {
+      let a = new T.InstancedMesh(geo[k], mat, items.length)
+      items.forEach(([matrix, col], j) => {
+        a.setMatrixAt(j, matrix)
+        a.setColorAt(j, col)
+      })
+      world.add(a)
+      if (items.length > 36) {
+        geo[k].computeBoundingSphere()
+        let bounds = items.map(([mat]) => geo[k].boundingSphere.clone().applyMatrix4(mat))
+        a.frustumCulled = false
+        vis.push({ a, bounds, items })
+      }
+    }
+    batches.clear()
+    gate = root = group(0, 1, -45)
+    for (let j = -6; j <= 6; j++) {
+      part('c', brass, j * 0.35, 2.2, 0, 0.09, 5.76, 0.09)
+      part('p', brass, j * 0.35, -0.61, 0, 0.26, 0.53, 0.26, Math.PI)
+    }
+    for (let j = 0; j < 3; j++) box(colors[4], 0, j * 1.56, 0, 4.86, 0.13, 0.19)
+    shutter = root = group(0, 0, -22.5)
+    rock(colors[3], 0, 2, 0, 5, 5, 0.18)
+    phantom = root = group()
+    for (let j = 0; j < 7; j++) {
+      const w = (j - 3) * 0.07
+      part('p', 0x12161a, w, 0.94, 0, 0.19, 1.9, 0.27, w * 0.36)
+    }
+    orb(black, 0, 1.87, 0, 0.41, 0.59, 0.49)
+    for (let w of [-0.08, 0.08]) lit('s', 0xe8faff, w, 1.91, 0.225, 0.043)
+    boss = figure(idx, false)
+    enemy = figure(idx, true)
+    bird = raven()
+    guide = root = group()
+    lit('d', 0xffdf8a, 0, 0, 0, 0.16, 0.41, 0.16)
+    glow(0, 0, 0, 0xffbc53, 1.1)
+    eye = root = group()
+    for (let j = 0; j < 16; j++) lit('d', 0x82ffe2, 0, 0, 0, 0.085, 0.12, 0.15)
+    hand = root = group(0, 0, 0, camera)
+    part('l', 0x46212b, 0, -0.1, 0, 0.073, 0.28, 0.078)
+    part('d', 0xd1dadd, 0, 0.27, 0, 0.067, 0.69, 0.053)
+    box(brass, 0, 0.006, 0, 0.24, 0.022, 0.038)
+    lit('d', 0x66e8f7, 0, 0.02, 0.031, 0.034, 0.051, 0.035)
+    const a = new Float32Array(1500)
+    for (let j = 0; j < a.length; j += 3) {
+      a[j] = rand() * 54 - 27
+      a[j + 1] = rand() * 15
+      a[j + 2] = rand() * -75
+    }
+    let dustGeo = new T.BufferGeometry()
+    dustGeo.setAttribute('position', new T.BufferAttribute(a, 3))
+    dust = new T.Points(
+      dustGeo,
+      new T.PointsMaterial({ color: accent, size: 0.055, transparent: true, opacity: 0.8 }),
+    )
+    scene.add(dust)
+  }
+  let lastSize = '',
+    lastView = '',
+    lastT = 0
+  function frame(s, t, o, mob, target, track, action) {
+    if (m !== mapFor(s)) {
+      load(s)
+      lastSize = ''
+    }
+    let w = innerWidth,
+      h = innerHeight,
+      scale = Math.min(devicePixelRatio, [1, 1, 1, 1.5, 2][o.quality]),
+      width = Math.min(w * scale, [540, 850, 1280, 1920, 3000][o.quality])
+    let key = w + ' ' + h + ' ' + width + ' ' + o.fov
+    if (key !== lastSize) {
+      web.setSize(width, (width * h) / w, false)
+      camera.aspect = w / h
+      camera.fov = o.fov
+      camera.updateProjectionMatrix()
+      lastSize = key
+    }
+    const y = height(s.y),
+      dt = t === 0 ? 0.033 : Math.min(0.1, Math.abs(t - lastT))
+    lastT = t
+    camera.position.set(s.x, y + action.h, -s.y)
+    camera.rotation.set(s.pitch, -s.a, 0, 'YXZ')
+    sky.position.copy(camera.position)
+    sky.material.uniforms.t.value = t
+    if (water) {
+      water.position.y = -0.88 + 0.06 * Math.sin(t * 0.9)
+      water.rotation.z = 0.03 * Math.sin(t * 0.24)
+    }
+    torch.position.copy(camera.position)
+    torch.position.y += 0.21
+    torch.color.set(s.eye ? 0x62fbff : s.ink > 60 ? 0xff6655 : 0xffc087)
+    torch.intensity = 13 + o.effects * 0.01 * Math.sin(t * 5)
+    scene.fog.density = (idx === 0 ? 0.029 : 0.022) + (s.eye ? -0.009 : s.ink * 0.000064)
+    glints.forEach((g, j) => (g.material.opacity = 0.58 + (Math.sin(j + t * 7) * 0.09 * o.effects) / 100))
+    gate.position.y = T.MathUtils.damp(gate.position.y, s.open ? 9 : 1, 7, dt)
+    shutter.visible = idx === 1 && s.stage === 1
+    dust.position.set(Math.sin(t * 0.32) * 1.23, 1.7 * Math.sin(t * 0.45), 0)
+    dust.visible = o.effects > 10
+    boss.position.set(0, 2.13 + 0.14 * Math.sin(t * 1.9), -55)
+    boss.rotation.y = Math.atan2(s.x, 55 - s.y)
+    boss.visible = s.votes.length <= s.i
+    enemy.visible = !!mob && (!mob.hidden || s.eye)
+    if (mob) {
+      enemy.position.set(mob.x, height(mob.y) + 0.11 + 0.095 * Math.sin(t * 4), -mob.y)
+      enemy.rotation.y = Math.atan2(s.x - mob.x, mob.y - s.y)
+      enemy.rotation.x = mob.timer > 0.78 ? -0.32 : 0
+    }
+    const r = m.sites.R,
+      fly = s.read && dist(s, r) > 3
+    const dx = Math.cos(s.a),
+      dz = Math.sin(s.a)
+    let dest = new T.Vector3(
+      fly ? s.x + 1.7 * dz - 1.08 * dx : r.x + (s.i ? 1.16 : 0),
+      fly ? y + 2.04 + 0.21 * Math.sin(t * 2) : idx === 0 ? 1.18 : 1.47,
+      fly ? -s.y - 1.7 * dx - 1.08 * dz : -r.y,
+    )
+    phantom.visible = action.haunt > 0 && o.effects > 0
+    if (phantom.visible) {
+      if (!phantom.userData.locked) {
+        phantom.position.set(s.x + dz * 3 + dx * 1.22, y, -s.y - dx * 3 + dz * 1.22)
+        phantom.rotation.y = -s.a
+        phantom.userData.locked = true
+      }
+      phantom.scale.setScalar(Math.min(1, action.haunt))
+    } else phantom.userData.locked = false
+    if (!bird.userData.ready) {
+      bird.position.copy(dest)
+      bird.userData.ready = true
+    }
+    bird.position.lerp(dest, 1 - Math.exp(-dt * 5))
+    bird.rotation.y = fly ? -s.a + Math.PI : 1.17 + 0.28 * Math.sin(t * 1.2)
+    bird.children.forEach((b) => {
+      if (b.name === 'wing') {
+        b.rotation.z = b.userData.s * (fly ? 0.71 * Math.sin(t * 9) : -0.34)
+        b.rotation.y = b.userData.s * (fly ? 0.1 : 1.18)
+      }
+    })
+    bird.scale.setScalar(fly ? 0.48 : 1.17)
+    bird.visible = s.i === 0 || fly
+    guide.visible = o.markers
+    guide.position.set(
+      target.x,
+      height(target.y) + (target.id === 'R' && s.i === 6 ? 4.21 : 2.96) + Math.sin(t * 2) * 0.12,
+      -target.y,
+    )
+    eye.visible = s.eye
+    if (s.eye)
+      eye.children.forEach((b, j) => {
+        let a = track[Math.floor(j / 3)] || target,
+          c = track[Math.floor(j / 3) + 1] || target,
+          k = (j % 3) / 3
+        b.position.set(
+          a.x + (c.x - a.x) * k,
+          height(a.y) + 0.19 + 0.04 * Math.sin(t * 3 + j),
+          -a.y - (c.y - a.y) * k,
+        )
+      })
+    hand.visible = action.attack > 0 || action.block || o.blade
+    hand.position.set(
+      0.32 - action.attack * 0.31,
+      -0.34 + action.attack * 0.17 + (action.block ? 0.16 : 0),
+      -0.54,
+    )
+    hand.rotation.set(-0.71 - action.attack * 1.25, 0, action.block ? 1.36 : -0.27 + action.attack * 1.32)
+    hand.scale.y = [1, 0.72, 1.17][s.weapon]
+    camera.updateMatrixWorld()
+    const frustum = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    for (const { a, bounds, items } of vis) {
+      let n = 0
+      for (let j = 0; j < bounds.length; j++) {
+        const b = bounds[j]
+        if (!frustum.intersectsSphere(b)) continue
+        const D = b.center.distanceToSquared(camera.position)
+        if ((b.radius < 0.42 && D > 1050) || (b.radius < 1.6 && D > 2200) || (b.radius < 6.5 && D > 6300))
+          continue
+        a.setMatrixAt(n, items[j][0])
+        a.setColorAt(n++, items[j][1])
+      }
+      a.count = n
+      a.instanceMatrix.needsUpdate = true
+      a.instanceColor.needsUpdate = true
+    }
+    web.render(scene, camera)
+  }
+  return { frame, web }
+}
