@@ -1,10 +1,11 @@
+import { districts, waiting, hourGoal } from './hours.js'
 import { decks, rites } from './terraces.js'
 import { wings } from './houses.js'
 import { unlockedSpells } from './echoes.js'
 import { vigils } from './vigils.js'
 // North is positive y. Renderer uses (x, height, -y).
 export const U = 5,
-  ids = 'RACDHLTBXP123UVWKNZ'
+  ids = 'RACDHLTBXP123UVWKNZJFSY'
 const plans = [
   '....@.... ...++H... .A.+R+... .+.+++... .+++.+..T ..L..++++ ...C.+... ...+++D.. ....+....',
   '....@.... ..++R++.. ..+.H.+.. ..A+++D.. ..+.+++.. .L++++++. ..+.+.+.. ..++C++.. ....+....',
@@ -57,6 +58,7 @@ export function layout(i, inside = false) {
     for (let n = 0; n < 3; n++)
       rows[10 + n] = n === 1 ? paths[n].slice(0, 4) + 'B' + paths[n].slice(5) : paths[n]
   }
+  if (!inside) rows.push(...districts[i])
   const offset = inside ? 0 : wings[i].length + decks[i].length
   if (!inside) rows.unshift(...decks[i], ...wings[i])
   const sites = {},
@@ -85,6 +87,8 @@ export const height = (y) => (y < 0 ? clamp((-y - 27.5) * 0.6, 0, 3) : clamp((y 
 export function fresh() {
   return {
     v: 3,
+    hours: Array(10).fill(0),
+    hunted: [],
     trials: Array(10).fill(0),
     houses: Array(10).fill(0),
     atlas: { version: 1, rooms: {}, echoes: [] },
@@ -215,6 +219,7 @@ export function path(s, p, q) {
 export const orders = ['ACD', 'DAC', '', 'ACD', '', 'DAC', 'ACDA', '', '', 'ACD']
 export function goal(s) {
   if (!s.read) return 'R'
+  if (waiting(s)) return hourGoal(s)
   if (s.open) return s.votes.length > s.i ? 'X' : 'B'
   if (orders[s.i]) return orders[s.i][s.stage]
   if (s.i === 2) return 'ACD'[s.dials.findIndex((a, i) => a !== [2, 1, 3][i])]
@@ -301,6 +306,10 @@ export function validate(s) {
     s.beat = 0
   }
   if (s?.v === 3 && !('atlas' in s)) s.atlas = fresh().atlas
+  if (s?.v === 3 && !('hours' in s) && !('hunted' in s)) {
+    s.hours = Array(10).fill(0)
+    s.hunted = []
+  }
   if (s?.v === 3 && !('trials' in s)) s.trials = Array(10).fill(0)
   if (s?.v === 3 && !('houses' in s)) s.houses = Array(10).fill(0)
   if (!s || s.v !== 3 || Object.keys(s).sort().join() !== Object.keys(fresh()).sort().join()) return false
@@ -318,6 +327,22 @@ export function validate(s) {
   if (keys.some((k) => !/^\d$/.test(k) || +k === s.i) || !Number.isInteger(s.i)) return false
   const high = frontier(s)
   if (
+    !Array.isArray(s.hours) ||
+    s.hours.length !== 10 ||
+    s.hours.some(
+      (n, i) =>
+        !Number.isInteger(n) ||
+        n < 0 ||
+        n > 6 ||
+        (n && (i > high || !(s.i === i ? s : (atlas.rooms[i] ?? restored(i))).open)),
+    ) ||
+    !Array.isArray(s.hunted) ||
+    s.hunted.length > 10 ||
+    set(s.hunted).length !== s.hunted.length ||
+    s.hunted.some(
+      (i) =>
+        !Number.isInteger(i) || i < 0 || i > high || !(s.i === i ? s : (atlas.rooms[i] ?? restored(i))).open,
+    ) ||
     !Array.isArray(s.houses) ||
     s.houses.length !== 10 ||
     !Array.isArray(s.trials) ||

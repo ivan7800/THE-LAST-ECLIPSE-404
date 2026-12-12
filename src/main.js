@@ -1,3 +1,4 @@
+import { hours, waiting, hunters, record, resolveHour } from './hours.js'
 import { offer, sequence, stepFor, rites, gestures } from './terraces.js'
 import { cases, houseGoal, investigate, settle } from './houses.js'
 import { director, available, echoes, unlockedSpells } from './echoes.js'
@@ -183,6 +184,10 @@ const gear = [
   'Vara del coro · ahuyenta|Choir staff · repels',
 ]
 const names = {
+  J: 'Petición|Petition',
+  F: 'Huella material|Physical trace',
+  S: 'Huella del Ojo|Eye trace',
+  Y: 'Cerradura de las horas|Hour lock',
   K: 'Copa|Cup',
   N: 'Aguja|Needle',
   Z: 'Aro|Hoop',
@@ -287,7 +292,7 @@ function home() {
   page(
     'home',
     '',
-    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.8.0</span></footer>',
+    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.9.0</span></footer>',
     [
       btn('Nueva partida|New game', () =>
         store.read(0)
@@ -370,6 +375,7 @@ function begin(data) {
   lastHUD = ''
   tracking = ''
   elapsed = 0
+  step = 0
   checkpoint = 0
   direct = director()
   act.h = 1.62
@@ -702,6 +708,115 @@ function houseLog() {
     '</p>'
   )
 }
+function hourLog() {
+  const i = s.i,
+    n = s.hours[i],
+    r = hours[i]
+  if (!s.open || (!n && s.votes.length > i)) return ''
+  return (
+    '<p><b>' +
+    tr(r[0]) +
+    '</b><br>' +
+    tr(
+      n
+        ? r[1]
+        : 'Cruza a pie bajo el aro de X y busca J al norte.|Walk beneath the hoop at X to find J to the north.',
+    ) +
+    (n === 2 || n >= 4 ? '<br>F · ' + tr(r[2]) : '') +
+    (n >= 3 ? '<br>S · ' + tr(r[3]) : '') +
+    (n >= 5
+      ? '<br>' + tr(r[7]) + '<br>✦ ' + tr(n === 5 ? 'Hora compartida|Hour shared' : 'Hora guardada|Hour kept')
+      : '') +
+    '</p>'
+  )
+}
+function hourHint(k = goal(s)) {
+  return (
+    name(k) +
+    ' · ' +
+    tr(
+      {
+        J: 'Al norte de X. Rodea el trono.|North of X. Walk around the throne.',
+        F: 'Cierra el Ojo|Close the Eye',
+        S: 'Abre el Ojo|Open the Eye',
+        Y: 'Compara F y S en el diario.|Compare F and S in the journal.',
+      }[k] || '',
+    )
+  )
+}
+function petition(id) {
+  const i = s.i,
+    r = hours[i],
+    n = s.hours[i]
+  if (!waiting(s))
+    return dialog(r[0], hourLog() || tr('La hora ha pasado.|The hour has passed.'), [
+      btn('Volver al trono|Return to the throne', () => cross('B')),
+      ret(resume),
+    ])
+  if (id !== 'Y') {
+    if (n && ((id === 'F' && s.eye && [1, 3].includes(n)) || (id === 'S' && !s.eye && [1, 2].includes(n)))) {
+      tracking = id
+      return notice(hourHint(id) + ' · ' + code('eye') + ' / Y')
+    }
+    if (record(s, id)) {
+      save()
+      audio.sound(id === 'S' ? 'ghost' : id === 'F' ? 'bell' : 'raven')
+    }
+    tracking = goal(s)
+    const beast = hunters[i % 5]
+    return dialog(
+      r[0],
+      hourLog() + (id === 'J' ? '<br>' + tr(beast[0]) + ' · ' + tr(beast[1]) : '') + '<br>◇ ' + hourHint(),
+    )
+  }
+  if (n !== 4) return notice(hourHint())
+  function choose(answer) {
+    if (answer !== r[6]) {
+      audio.sound('click')
+      return dialog(
+        r[0],
+        tr(
+          'La cerradura devuelve la llave. Relee ambas huellas.|The lock spits out the key. Read both traces again.',
+        ) + hourLog(),
+        [btn('Reintentar|Retry', () => petition('Y')), ret(resume)],
+      )
+    }
+    const complete = (value) => {
+      if (!resolveHour(s, answer, value)) return resume()
+      mob = null
+      s.eye = false
+      options()
+      tracking = 'B'
+      save()
+      audio.sound('gate')
+      return dialog(r[0], tr(r[7]), [
+        btn('Regresar al trono B|Return to throne B', () => cross('B')),
+        ret(resume),
+      ])
+    }
+    dialog(
+      r[0],
+      tr(
+        'Queda una hora antes de que suene el bronce. ¿Quién se la lleva?|One hour remains before the bell. Who gets it?',
+      ),
+      [
+        btn(
+          i === 9
+            ? 'Dársela a Iria · −6 corrupción|Give it to Iria · −6 corruption'
+            : 'Abrigar a los viajeros · −6 corrupción y ralentiza al próximo cazador|Shelter travellers · −6 corruption and slow the next hunter',
+          () => complete(5),
+        ),
+        btn('Guardarla · hasta +30 PS y +1 bálsamo|Keep it · up to +30 HP and +1 balm', () => complete(6)),
+        ret(resume),
+      ],
+    )
+  }
+  dialog(
+    r[0],
+    hourLog() + '<b>' + tr(r[4]) + '</b>',
+    r[5].map((label, j) => btn(label, () => choose(j))).concat([ret(resume)]),
+  )
+}
 function journal() {
   let b =
     '<div class="log"><b>' +
@@ -712,7 +827,7 @@ function journal() {
     (s.read ? line(2) + '<br>' + line(3) : tr('Acércate a la señal de oro.|Approach the golden sign.')) +
     '</p>' +
     stateText() +
-    (s.inside ? '' : houseLog() + terraceLog()) +
+    (s.inside ? '' : hourLog() + houseLog() + terraceLog()) +
     '<p>' +
     tr(
       'Testigos ocultos en I, III, V, VII y IX. Recoge una memoria en cada región antes de cruzar el umbral.|Witnesses hide in I, III, V, VII and IX. Find one memory per region before crossing the threshold.',
@@ -796,6 +911,20 @@ function bestiary() {
             '</p>',
         )
         .join('') +
+      s.hours
+        .map((n, i) =>
+          n || s.hunted.includes(i)
+            ? '<p>' +
+              num(i) +
+              ' · ' +
+              tr(hunters[i % 5][0]) +
+              ' · ' +
+              tr(hunters[i % 5][1]) +
+              (s.hunted.includes(i) ? ' †' : '') +
+              '</p>'
+            : '',
+        )
+        .join('') +
       s.votes.map((v, i) => '<p>' + tr(region[i][1]) + '</p>').join('') +
       '</div>',
     [ret(journal)],
@@ -861,6 +990,8 @@ function mapPage() {
     if (k === 'P') notice(tr('Carta · |Letter · ') + tr(letters[s.i][0]))
   }
   let items = [btn(tr('Principal|Main') + ' · ' + name(goal(s)), () => track(goal(s)))]
+  if (waiting(s) && s.hours[s.i] > 0 && s.hours[s.i] < 4)
+    for (const id of 'FS') items.push(btn(id + ' · ' + name(id), () => track(id)))
   if (s.open && !s.songs.includes(s.i))
     items.push(
       btn(tr(vigils[s.i][0]) + ' · ' + (s.beat + 1) + '/' + vigils[s.i][1].length, () =>
@@ -952,6 +1083,10 @@ function addInk(n) {
   s.ink = clamp(s.ink + n, 0, 100)
 }
 function hint() {
+  if (waiting(s) && s.y >= -2.5 && !s.beat) {
+    tracking = goal(s)
+    return notice(hourHint(), 5500)
+  }
   if (!s.inside && s.houses[s.i] >= 4 && (s.y < -2.5 || (tracking && 'KNZ'.includes(tracking)))) {
     const step = stepFor(s)
     if (!step) return notice('K · N · Z → H')
@@ -1007,6 +1142,7 @@ function cross(id) {
     if (clear(s, q.x + x, q.y + y)) {
       s.x = q.x + x
       s.y = q.y + y
+      changeBank()
       s.a = Math.atan2(-x, -y)
       s.pitch = 0
       tracking = id
@@ -1104,6 +1240,7 @@ function interact() {
     i = s.i,
     j = 'ACD'.indexOf(id)
   if (id === tracking) tracking = ''
+  if ('JFSY'.includes(id)) return petition(id)
   if ('KNZ'.includes(id)) return terrace(t)
   if ('UVW'.includes(id)) return hearing(id)
   if ('123'.includes(id)) {
@@ -1282,6 +1419,10 @@ function interact() {
     ])
     return
   }
+  if (waiting(s) && (id === 'B' || id === 'X')) {
+    tracking = goal(s)
+    return dialog(hours[i][0], hourLog() + '◇ ' + hourHint())
+  }
   if (id === 'X') {
     if (s.votes.length <= i)
       return notice('Todavía te esperan en el trono.|You are still expected at the throne.')
@@ -1371,7 +1512,7 @@ function interact() {
     } else
       notice(
         result === 'open'
-          ? 'Gradas abiertas. Mapa → vigilia opcional junto al trono.|Stairs open. Map → optional vigil near the throne.'
+          ? 'Gradas abiertas. Pasa el trono y busca J al norte de X.|Stairs open. Pass the throne and find J north of X.'
           : i === 3 && j < 2
             ? tr(
                 j
@@ -1430,6 +1571,19 @@ function finish(i) {
     ends[i][0],
     '<p>' +
       tr(ends[i][1]) +
+      (s.hours[9] >= 5
+        ? '<br>' +
+          tr(
+            s.hours[9] === 5
+              ? 'Iria guarda la última hora para desayunar conmigo. Al otro lado de la ventana amanece en una sola calle.|Iria saves the last hour for breakfast with me. Outside the window, dawn breaks on a single street.'
+              : 'Conservo la hora. Cuando por fin vuelvo a la mesa el café se ha secado en el fondo de la taza.|I keep the hour. By the time I return the coffee has dried at the bottom of the cup.',
+          ) +
+          '<br>' +
+          tr('Horas compartidas|Hours shared') +
+          ' · ' +
+          s.hours.filter((n) => n === 5).length +
+          '/10'
+        : '') +
       (s.trials.some((n, j) => n === rites[j][1].split(' ').length)
         ? '<br>' +
           tr(
@@ -1482,24 +1636,86 @@ const styles = [
   'Teme al Ojo. Úsalo para ahuyentarle.|Fears the Eye. Drive it away.',
   'Acecha. El Ojo lo descubre.|Stalks. The Eye reveals it.',
 ]
+function northern() {
+  return !s.inside && s.y > 67.5
+}
+function foeName() {
+  return mob?.hunter ? hunters[s.i % 5][0] : foes[s.i]
+}
 function spawn() {
-  let i = s.i,
-    q = mapFor(s).sites.C
-  mob =
-    s.slain.includes(i) || s.houses[i] === 4 || s.inside
-      ? null
-      : {
-          x: q.x,
-          y: q.y + 1.48,
-          hp: 56 + i * 3,
-          timer: 0,
-          alert: 0,
-          style: i % 4,
-          hidden: i % 4 === 3,
-          home: { x: q.x, y: q.y + 1.48 },
-          lure: 0,
-          fear: 0,
-        }
+  act.north = northern()
+  act.southern = null
+  act.northern = null
+  const i = s.i,
+    sites = mapFor(s).sites,
+    q = sites.C
+  const make = ({ x, y }, hunter) => ({
+    hunter,
+    x,
+    y,
+    hp: hunter ? 72 + i * 3 : 56 + i * 3,
+    timer: 0,
+    alert: 0,
+    style: hunter ? i % 5 : i % 4,
+    hidden: !hunter && i % 4 === 3,
+    home: { x, y },
+    lure: 0,
+    fear: 0,
+  })
+  if (!s.inside) {
+    if (!s.slain.includes(i) && s.houses[i] !== 4) act.southern = make({ x: q.x, y: q.y + 1.48 }, false)
+    if (!s.hunted.includes(i) && s.hours[i] < 5 && s.votes.length <= i)
+      act.northern = make(path({ ...s, open: true }, sites[i % 2 ? 'F' : 'S'], sites.J)[0], true)
+  }
+  mob = act.north ? act.northern : act.southern
+}
+function changeBank() {
+  if (act.north === northern()) return
+  if (mob) {
+    mob.wind = 0
+    mob.alert = 0
+    mob.lure = 0
+  }
+  if (act.north) act.northern = mob
+  else act.southern = mob
+  act.north = northern()
+  act.fall = null
+  mob = act.north ? act.northern : act.southern
+}
+function stalk(b, sees, hears, d, crouch, sprint, watched) {
+  const k = b.style
+  if (sees && !b.known) {
+    b.known = true
+    notice(tr(hunters[k][0]) + ' · ' + tr(hunters[k][1]), 4100)
+  }
+  if (k === 2 && watched && b.lure <= 0) {
+    b.wind = 0
+    b.timer = Math.max(0.35, b.timer)
+    return true
+  }
+  if (k === 4 && act.block && s.st >= 10 && sees && d < 4) b.fear = 1.35
+  if (b.lure > 0 || b.fear > 0) return false
+  if (k === 0 && sprint && hears && sees && b.alert <= 0) {
+    b.last = { x: s.x, y: s.y }
+    b.alert = 2.2
+    b.rush = true
+    audio.sound('call0')
+    return false
+  }
+  if (k === 0 && b.rush && b.alert > 0 && d > 1.5) return false
+  b.rush = false
+  const senses = [
+    sees && d < (crouch ? 1.5 : 5),
+    sees && (s.eye || d < 2),
+    sees,
+    hears && !crouch && elapsed < step,
+    sees && d < 3 + s.ink * 0.09,
+  ]
+  if (senses[k] || (sees && d < 1.6)) {
+    b.last = { x: s.x, y: s.y }
+    b.alert = k === 1 ? 1.25 : 3
+  }
+  return false
 }
 function enemy(dt, sprint, crouch) {
   let b = mob
@@ -1514,55 +1730,60 @@ function enemy(dt, sprint, crouch) {
   let d = dist(s, b),
     sees = d < 12 && sight(s, b, s),
     hears = d < (crouch ? 1.8 : sprint ? 12 : 6)
-  if (sees && !s.seen.includes(s.i)) {
-    s.seen.push(s.i)
-    notice(tr(foes[s.i]) + ' · ' + tr(styles[b.style]), 3500)
-  }
-  if (s.i === 3 && sprint && hears && d > 4 && b.lure <= 0 && b.alert <= 0) {
-    b.bait = { x: s.x, y: s.y }
-    b.lure = 1.5
-  }
-  if (s.i === 7 && crouch && !s.eye && d > 2 && b.lure <= 0 && dist(b, b.home) < 2) {
-    b.alert = 0
-    b.hidden = true
-    b.wind = 0
-    b.timer = Math.max(0.35, b.timer)
-    return
-  }
-  if (s.i === 4 && hears && !sees && b.alert <= 0 && b.lure <= 0) {
-    b.bait = { x: s.x, y: s.y }
-    b.lure = 3
-  }
-  if (s.i === 9 && s.eye && sees && b.lure <= 0) {
-    b.alert = 4
-    b.last = { x: s.x, y: s.y }
-  }
   b.timer -= dt
   b.lure -= dt
   b.fear -= dt
   b.alert -= dt
-  const watched = sees && Math.cos(Math.atan2(b.x - s.x, b.y - s.y) - s.a) > 0.81
-  if (s.i === 6 && watched) {
-    b.hidden = false
-    b.wind = 0
-    b.timer = Math.max(0.35, b.timer)
-    return
+  const looking = sees && Math.cos(Math.atan2(b.x - s.x, b.y - s.y) - s.a) > 0.81
+  if (b.hunter) {
+    if (stalk(b, sees, hears, d, crouch, sprint, looking)) return
+  } else {
+    if (sees && !s.seen.includes(s.i)) {
+      s.seen.push(s.i)
+      notice(tr(foeName()) + ' · ' + tr(styles[b.style]), 3500)
+    }
+    if (s.i === 3 && sprint && hears && d > 4 && b.lure <= 0 && b.alert <= 0) {
+      b.bait = { x: s.x, y: s.y }
+      b.lure = 1.5
+    }
+    if (s.i === 7 && crouch && !s.eye && d > 2 && b.lure <= 0 && dist(b, b.home) < 2) {
+      b.alert = 0
+      b.hidden = true
+      b.wind = 0
+      b.timer = Math.max(0.35, b.timer)
+      return
+    }
+    if (s.i === 4 && hears && !sees && b.alert <= 0 && b.lure <= 0) {
+      b.bait = { x: s.x, y: s.y }
+      b.lure = 3
+    }
+    if (s.i === 9 && s.eye && sees && b.lure <= 0) {
+      b.alert = 4
+      b.last = { x: s.x, y: s.y }
+    }
+    const watched = sees && Math.cos(Math.atan2(b.x - s.x, b.y - s.y) - s.a) > 0.81
+    if (s.i === 6 && watched) {
+      b.hidden = false
+      b.wind = 0
+      b.timer = Math.max(0.35, b.timer)
+      return
+    }
+    if (s.i === 5 && s.eye && sees) ((b.lure = 1), (b.bait = b.home))
+    if (s.i === 8 && s.ink > 50 && sees && b.lure <= 0) {
+      b.alert = 5
+      b.last = { x: s.x, y: s.y }
+    }
+    if (s.eye && (b.style === 2 || s.mem.length >= 8)) b.fear = 2
+    if (
+      ((sees && d < (b.style === 0 ? 3.7 : b.style === 1 ? 2 : 6) + s.ink * 0.035) ||
+        (hears && b.style === 1)) &&
+      b.lure <= 0
+    ) {
+      b.alert = 3
+      b.last = { x: s.x, y: s.y }
+    }
+    b.hidden = b.style === 3 && b.alert <= 0 && d > 3
   }
-  if (s.i === 5 && s.eye && sees) ((b.lure = 1), (b.bait = b.home))
-  if (s.i === 8 && s.ink > 50 && sees && b.lure <= 0) {
-    b.alert = 5
-    b.last = { x: s.x, y: s.y }
-  }
-  if (s.eye && (b.style === 2 || s.mem.length >= 8)) b.fear = 2
-  if (
-    ((sees && d < (b.style === 0 ? 3.7 : b.style === 1 ? 2 : 6) + s.ink * 0.035) ||
-      (hears && b.style === 1)) &&
-    b.lure <= 0
-  ) {
-    b.alert = 3
-    b.last = { x: s.x, y: s.y }
-  }
-  b.hidden = b.style === 3 && b.alert <= 0 && d > 3
   const ready = b.alert > 0 && sees && b.fear <= 0 && b.lure <= 0 && d < 1.58 && b.timer <= 0
   if (!ready && b.wind) {
     b.wind = 0
@@ -1570,9 +1791,9 @@ function enemy(dt, sprint, crouch) {
   }
   if (ready) {
     if (!b.wind) {
-      b.wind = [0.62, 0.52, 0.76, 0.44][b.style]
+      b.wind = [0.62, 0.52, 0.76, 0.44, 0.68][b.style]
       audio.sound('call' + b.style, Math.sin(Math.atan2(b.x - s.x, b.y - s.y) - s.a))
-      notice(tr(foes[s.i]) + ' · ' + tr('¡Cúbrete!|Guard!'), 850)
+      notice(tr(foeName()) + ' · ' + tr('¡Cúbrete!|Guard!'), 850)
       return
     }
     b.wind = Math.max(0, b.wind - dt)
@@ -1601,7 +1822,7 @@ function enemy(dt, sprint, crouch) {
     }
   }
   let dest = b.lure > 0 ? b.bait : b.alert > 0 ? b.last : b.home
-  if (b.alert <= 0 && b.style === 1 && b.lure <= 0)
+  if (!b.hunter && b.alert <= 0 && b.style === 1 && b.lure <= 0)
     dest = { x: b.home.x + Math.sin(s.time) * 1.78, y: b.home.y }
   if (!sight(s, b, dest)) {
     const key = [s.open, s.stage, ...[b.x, b.y, dest.x, dest.y].map((v) => Math.round(v / 5))].join(':')
@@ -1614,7 +1835,18 @@ function enemy(dt, sprint, crouch) {
   }
   let a = Math.atan2(dest.x - b.x, dest.y - b.y),
     v =
-      dt * (b.alert > 0 ? (s.i === 3 && d > 3 ? 3.5 : s.i === 6 ? 2.9 : 1.82) : 1.04) * (b.fear > 0 ? -1 : 1)
+      dt *
+      (b.hunter
+        ? (s.hours[s.i - 1] === 5 ? 0.73 : 1) *
+          (b.alert > 0 ? (b.rush ? 4.7 : [2, 2.4, 2.7, 2.05, 1.65][b.style]) : 1.18)
+        : b.alert > 0
+          ? s.i === 3 && d > 3
+            ? 3.5
+            : s.i === 6
+              ? 2.9
+              : 1.82
+          : 1.04) *
+      (b.fear > 0 ? -1 : 1)
   if (dist(b, dest) > (b.alert > 0 ? 1.1 : 0.35) || b.fear > 0) {
     const old = { x: b.x, y: b.y }
     move(s, b, Math.sin(a) * v, Math.cos(a) * v)
@@ -1670,10 +1902,11 @@ function strike(type) {
     }
     mob.hit = 0.32
     audio.sound('hurt')
-    notice(tr(foes[s.i]) + '　' + Math.max(0, mob.hp), 800)
+    notice(tr(foeName()) + '　' + Math.max(0, mob.hp), 800)
     if (mob.hp <= 0) {
-      s.slain.push(s.i)
-      act.fall = { x: mob.x, y: mob.y, left: 0.75 }
+      if (mob.hunter) s.hunted.push(s.i)
+      else s.slain.push(s.i)
+      act.fall = { hunter: mob.hunter, x: mob.x, y: mob.y, left: 0.75 }
       mob = null
       save()
       audio.sound('low')
@@ -1754,6 +1987,7 @@ function update(dt) {
   s.st = clamp(s.st + dt * (moving && sprint ? -14 : combat <= 0 ? 17 : 0), 0, 100)
   if (s.eye) addInk(dt * (s.mem.length >= 5 ? 0.28 : 0.48))
   if (s.ink >= 90 && o.difficulty > 0) s.hp = Math.max(Math.min(s.hp, 15), s.hp - dt * 0.42)
+  changeBank()
   enemy(dt, sprint, crouch)
   if (!active) return
   if (checkpoint > 8) {
@@ -1774,6 +2008,7 @@ function update(dt) {
     dt,
     moving,
     s.y < -2.5 ||
+      northern() ||
       mob?.alert > 0 ||
       mob?.lure > 0 ||
       combat > 0 ||
@@ -1970,6 +2205,8 @@ function draw() {
     Math.round((s.a * 180) / Math.PI),
     s.stage,
     s.trials[s.i],
+    s.hours[s.i],
+    northern(),
     s.y < -27.5,
     s.y < -2.5,
     Math.ceil(s.hp),
@@ -2000,25 +2237,41 @@ function draw() {
       : '<small>' +
         num(s.i) +
         ' · ' +
-        (s.y < -27.5 ? tr(rites[s.i][0]) : s.y < -2.5 ? tr(cases[s.i][0]) : line(0)) +
+        (northern()
+          ? tr(hours[s.i][0])
+          : s.y < -27.5
+            ? tr(rites[s.i][0])
+            : s.y < -2.5
+              ? tr(cases[s.i][0])
+              : line(0)) +
         '</small><br>' +
         name(id) +
         (needsEye(s, id) && !s.eye ? ' · ' + tr('Abre el Ojo|Open the Eye') : '') +
-        ('KNZ'.includes(id)
+        ('JFSY'.includes(id)
           ? '<br>' +
-            code('journal') +
-            tr(' · Inscripción| · Inscription') +
-            ' / ' +
-            code('hint') +
-            tr(' · Pista| · Hint')
-          : 'UVW'.includes(id)
+            tr(
+              {
+                J: 'Al norte de X|North of X',
+                F: 'Cierra el Ojo|Close the Eye',
+                S: 'Abre el Ojo|Open the Eye',
+                Y: 'Compara F y S|Compare F and S',
+              }[id],
+            )
+          : 'KNZ'.includes(id)
             ? '<br>' +
-              (s.houses[s.i] >= 4
-                ? tr('Terraza al sur|Terrace to the south')
-                : tr('Contrasta U y V|Compare U and V') + ' · ' + code('journal'))
-            : s.read && (!s.open || (tracking && '123'.includes(tracking)))
-              ? '<br>' + stateText()
-              : '')
+              code('journal') +
+              tr(' · Inscripción| · Inscription') +
+              ' / ' +
+              code('hint') +
+              tr(' · Pista| · Hint')
+            : 'UVW'.includes(id)
+              ? '<br>' +
+                (s.houses[s.i] >= 4
+                  ? tr('Terraza al sur|Terrace to the south')
+                  : tr('Contrasta U y V|Compare U and V') + ' · ' + code('journal'))
+              : s.read && (!s.open || (tracking && '123'.includes(tracking)))
+                ? '<br>' + stateText()
+                : '')
     let bar = (n, c) => '<i><u style="width:' + n + '%;background:' + c + '"></u></i>'
     $('meters').innerHTML = o.mini
       ? ''
