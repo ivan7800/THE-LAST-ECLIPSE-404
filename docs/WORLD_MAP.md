@@ -50,3 +50,20 @@ La escalera se abre al sur de la casa. Los altares habilitan el descenso directo
 |8|Dos platos|0, -30|-15, -45|-5, -35|15, -45|
 |9|Firma del cielo|0, -30|5, -50|15, -35|-10, -35|
 |10|La cinta que falta|0, -30|-5, -35|5, -35|0, -50|
+
+## Distritos de las horas huecas · 0.9
+
+Coordenadas este y norte en metros. Se pasa a pie más allá de X.
+
+|Región|Distrito|J|F|S|Y|
+|---|---|---|---|---|---|
+|1|El huerto de las viudas|0, 70|-15, 85|15, 85|0, 100|
+|2|Los niños del subsuelo|0, 70|15, 85|-15, 85|0, 100|
+|3|El patio de los relojeros|0, 70|10, 75|-15, 90|0, 105|
+|4|El puente de los ausentes|0, 70|-15, 95|15, 80|0, 105|
+|5|La enfermería de ecos|0, 70|-15, 85|15, 95|0, 105|
+|6|La lonja de las mareas|0, 70|15, 90|-15, 90|0, 105|
+|7|El almacén de retratos|0, 70|-15, 75|15, 75|0, 105|
+|8|La mesa de la deuda|0, 70|5, 90|-5, 90|0, 105|
+|9|La escuela del silencio|0, 70|10, 75|-15, 90|0, 105|
+|10|El desayuno de mañana|0, 70|15, 85|-15, 85|0, 105|

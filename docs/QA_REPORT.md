@@ -1,3 +1,15 @@
+# Verificación de la beta 0.9.0
+
+Base c7f95e2. Chromium 158.0.8127.0 sin pantalla, SwiftShader, Debian y Node 24. Pruebas automáticas sin participantes.
+
+- npm test cubre 16 grupos. Se verifican conectividad de todas las celdas, huellas en ambos órdenes, recuperación de errores, compatibilidad de partidas y matrices de 17 huesos en cinco poses por especie.
+- tests/north.py usa un arnés que recorre los diez distritos, comprueba respuestas específicas al jugador y verifica derrota y recarga. Para aislar la derrota se reduce la salud del cazador y se ajusta la posición de la cámara. No mide la dificultad de una partida real.
+- tests/run.py recorre los capítulos, comprueba que votar antes de resolver el distrito queda bloqueado, ensaya una respuesta incorrecta y reintenta. Comprueba los cinco finales. Se complementa con tests/terraces.py, tests/smoke.py, tests/cache.py, tests/recovery.py, tests/portable.py y tests/profiles.py.
+- [Distritos](../art/hours.jpg) en orden I a X. [Cazadores](../art/hunters.jpg) de I a V y X. Ventana de 1280 × 720, izquierda Ultra, derecha Alto. Capturas de Chromium con cámara instrumentada. La imagen de X muestra otra aparición del cobrador.
+- Se reconstruyeron los cambios locales tras una limpieza del entorno. Se repitieron las verificaciones sobre el código recuperado. Las mediciones de 0.8 se conservan como histórico.
+
+---
+
 # Verificación local de 0.8.0 beta 1
 
 Se partió de main 75554a1, sin etiquetas observadas. Se revisaron dependencias, recursos, licencias y el flujo de Pages. Se abrió la versión pública 0.7.0 en Chromium, con partida nueva, mapa y continuar sin red. En la copia inicial pasaron 11 grupos Node, el recorrido de campaña y el perfilado. La revisión de render.js mostró que al desaparecer mob se ocultaba de inmediato la figura que debía caer. Se preserva ahora durante los 0,75 s de caída. La prueba de combate comprueba la derrota lógica. Falta inspección animada cuadro a cuadro.

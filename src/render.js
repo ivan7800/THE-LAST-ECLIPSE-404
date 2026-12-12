@@ -1,9 +1,13 @@
+import { hunter } from './hunter.js'
+import { atmosphere } from './weather.js'
 import * as T from 'three'
 import { mapFor, height, clamp, dist } from './world.js'
 import { firmament, tones, texture } from './sky.js'
 export function renderer(canvas) {
   const web = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-  let sun,
+  let rig,
+    weather,
+    sun,
     lastCull = '',
     lantern,
     quality = -1
@@ -599,6 +603,126 @@ export function renderer(canvas) {
     }
     if (id !== '+') part('o', brass, x, 3.035, z, 3.3, 3.3, 0.5, 0, 1.57)
   }
+  function district(x, z, id) {
+    const i = idx,
+      c = colors[3],
+      trim = colors[4],
+      wood = 0x5c352b
+    rock(c, x, 1.56, z, 5, 0.88, 5)
+    if ([3, 5].includes(i)) {
+      for (let j = 0; j < 9; j++)
+        box(j % 2 ? wood : 0x492c29, x, 2.025, z - 2.22 + j * 0.555, 4.98, 0.06, 0.52)
+    } else if ([1, 6, 7, 9].includes(i)) {
+      box(i === 9 ? bone : 0x61132a, x, 2.012, z, 2.53, 0.022, 5)
+      for (let s of [-1, 1]) box(brass, x + s * 1.14, 2.03, z, 0.06, 0.018, 5)
+    } else part('p', trim, x, -1, z, 6, 6, 6, Math.PI)
+    if (id === 'J' || id === 'Y') arch(x, 2, z - 2.28, 4.92, 8)
+    if (id === 'Y') {
+      const back = z - 6
+      for (let side of [-1, 1]) spire(x + side * 6, 0, back, 15 + (i % 4) * 2, 3.8, c)
+      for (let j = 0; j < 3; j++)
+        part('o', j === 1 ? brass : trim, x, 9, back, 12 - j * 1.6, 12 - j * 1.6, 8, 0, 0.28 * j)
+      lit('o', accent, x, 9, back, 7)
+      orb(black, x, 9, back, 6.6, 6.6, 2)
+      lit('d', accent, x, 9, back + 1, 0.63, 4, 0.29)
+    }
+    for (const [dx, dz] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (m.has(x + 5 * dx, -z - 5 * dz)) continue
+      const a = x + dx * 2.45,
+        b = z + dz * 2.45,
+        ang = Math.atan2(dx, dz)
+      rock(trim, a, 2.17, b, 5, 0.34, 0.26, ang)
+      for (let side of [-1, 1]) {
+        const u = a + side * dz * 1.99,
+          v = b - side * dx * 1.99
+        part('c', trim, u, 2.74, v, 0.26, 1.48, 0.26)
+        lit('d', accent, u, 3.56, v, 0.15, 0.29, 0.15)
+      }
+      box(brass, a, 3.11, b, 5, 0.07, 0.07, 0, 0, ang)
+      const u = a + dx * 0.17,
+        v = b + dz * 0.17
+      if (i === 0) {
+        if ((x + z) % 10 === 0) tree(u, -0.2, v, 7 + rand() * 6)
+        else {
+          rock(c, u, 3.1, v, 1.43, 2.44, 0.37, ang)
+          box(bone, u - dx * 0.21, 3.45, v - dz * 0.21, 0.65, 0.16, 0.12, 0, 0, ang)
+        }
+      } else if (i === 1) {
+        arch(u, 2, v, 4.9, 10, ang)
+        for (let j = -2; j < 3; j++)
+          lit(
+            'b',
+            j % 2 ? 0xa64e44 : 0xe9b255,
+            u + j * 0.53 * dz,
+            6,
+            v - j * 0.53 * dx,
+            0.39,
+            5 - Math.abs(j) * 0.56,
+            0.09,
+            0,
+            0,
+            ang,
+          )
+      } else if (i === 2) {
+        part('o', brass, u, 6, v, 4.2, 4.2, 4.2, 0, 0, ang)
+        for (let j = 0; j < 6; j++) box(trim, u, 6, v, 3.7, 0.1, 0.11, j * 0.52, 0, ang)
+        lit('s', accent, u, 6, v, 0.55)
+      } else if (i === 3) {
+        box(wood, u, 5, v, 0.32, 7, 0.34)
+        box(0x751621, u, 7, v, 2.1, 3.4, 0.11, 0, 0, ang)
+        part('d', brass, u - dx * 0.1, 7, v - dz * 0.1, 0.66, 1.86, 0.13, 0, 0, ang)
+      } else if (i === 4) {
+        for (let j = -2; j <= 2; j++)
+          part(
+            'l',
+            j % 2 ? 0x772238 : 0x461e30,
+            u + j * dz * 0.89,
+            5,
+            v - j * dx * 0.89,
+            0.93,
+            6,
+            0.94,
+            j * 0.079,
+            0,
+            ang,
+          )
+        for (let j = 0; j < 3; j++)
+          box(bone, u - dx * 0.56, 4 + j, v - dz * 0.56, 3.9, 0.09, 0.13, j % 2 ? 0.32 : -0.32, 0, ang)
+      } else if (i === 5) {
+        for (let j = -2; j <= 2; j++)
+          part(
+            'd',
+            j % 2 ? 0x6ab4bc : c,
+            u + j * dz * 0.71,
+            1.3,
+            v - j * dx * 0.71,
+            1.25,
+            4 + rand() * 5,
+            1.32,
+            j * 0.17,
+          )
+      } else if (i === 6) {
+        box(0x37232b, u, 5, v, 5, 6, 0.42, 0, 0, ang)
+        portrait(u - dx * 0.28, 5, v - dz * 0.28, ang + Math.PI, 2.66)
+      } else if (i === 7) {
+        part('c', brass, u, 5.6, v, 0.59, 7.2, 0.59)
+        for (let j = 0; j < 3; j++) skull(u - dx * 0.46, 4 + j * 1.26, v - dz * 0.46, 0.87, bone)
+      } else if (i === 8) {
+        for (let j = 0; j < 3; j++)
+          lit('d', accent, u + dz * j * 0.63, 4 + j * 1.54, v - dx * j * 0.63, 0.24, 0.64, 0.24)
+        part('o', trim, u, 5, v, 4, 4, 4, 0, 0.58, ang)
+      } else {
+        arch(u, 2, v, 4.7, 8, ang)
+        for (let j = -1; j < 2; j++)
+          box(j ? bone : 0xba4033, u + j * dz, 6.4, v - j * dx, 0.44, 5.3, 0.14, 0.12 * j, 0, 0, ang)
+      }
+    }
+  }
   function landscape() {
     const i = idx,
       c = colors[3],
@@ -610,6 +734,7 @@ export function renderer(canvas) {
         let X = Math.sin(a) * r,
           Z = Math.cos(a) * r - 31
         if (Z > 0 && Math.abs(X) < 47) continue
+        if (Z < -47 && Math.abs(X) < 52) Z -= 93
         for (let l = 0; l < 5; l++)
           part(
             'd',
@@ -626,7 +751,7 @@ export function renderer(canvas) {
       }
       for (let j = 0; j < 32; j++) {
         let x = rand() * 32 - 16
-        spire(x, -6, -77 - rand() * 12, (26 - Math.abs(x)) * (rand() * 0.65 + 0.6), 2 + rand() * 4, c)
+        spire(x, -6, -126 - rand() * 12, (26 - Math.abs(x)) * (rand() * 0.65 + 0.6), 2 + rand() * 4, c)
       }
       if (i === 0) {
         for (let j = 0; j < 38; j++) {
@@ -655,6 +780,15 @@ export function renderer(canvas) {
         scene.add(water)
       }
     }
+    if (i === 5) {
+      water = new T.Mesh(
+        new T.PlaneGeometry(250, 300),
+        new T.MeshPhongMaterial({ color: 0x102a48, specular: 0x6199c4, shininess: 47 }),
+      )
+      water.rotation.x = -Math.PI / 2
+      water.position.set(0, -0.83, -35)
+      scene.add(water)
+    }
     if (i === 8 || i === 5 || i === 2) {
       for (let j = 0; j < 145; j++) {
         let x = (rand() - 0.5) * 95,
@@ -668,6 +802,10 @@ export function renderer(canvas) {
       }
     }
     for (let { x, y: v, id } of m.tiles) {
+      if (v >= 70) {
+        district(x, -v, id)
+        continue
+      }
       if (v < 0) {
         if (v <= -30) deck(x, -v, id)
         else chamber(x, -v, id)
@@ -765,6 +903,26 @@ export function renderer(canvas) {
     if ('BG@'.includes(id)) return
     const col = id === 'H' ? 0x71ebf6 : id === 'L' || id === 'T' ? 0x8bcaff : accent
     shadow(x, y, z, 4.4, 4.4)
+    if ('JFSY'.includes(id)) {
+      part('c', colors[3], x, 2.65, z, 1.24, 1.3, 1.24)
+      part('c', brass, x, 3.33, z, 1.46, 0.17, 1.46)
+      if (id === 'J') {
+        box(0x783121, x, 3.56, z, 1.36, 0.16, 0.84, 0.12, 0.43)
+        box(bone, x, 3.64, z + 0.1, 1.2, 0.07, 0.75, 0.12, 0.43)
+      } else if (id === 'F') {
+        skull(x, 3.97, z, 0.89, bone)
+        lit('o', 0xffb459, x, 4, z - 0.52, 1.72)
+      } else if (id === 'S') {
+        lit('o', 0x72ffff, x, 4.31, z, 1.83)
+        orb(black, x, 4.31, z, 1.44, 0.77, 0.55)
+        lit('d', 0x72ffff, x, 4.31, z + 0.28, 0.24, 0.6, 0.23)
+      } else {
+        for (let j of [-1, 1])
+          part('p', brass, x, 4.44 + j * 0.52, z, 1.19, 1.04, 1.19, j === 1 ? Math.PI : 0)
+        lit('o', accent, x, 4.44, z, 2.74)
+      }
+      return
+    }
     if ('KNZ'.includes(id)) {
       part('c', colors[3], x, y + 0.56, z, 1.16, 1.12, 1.16)
       for (const h of [0.12, 0.92, 1.14]) part('c', brass, x, y + h, z, 1.29, 0.08, 1.29)
@@ -1195,6 +1353,7 @@ export function renderer(canvas) {
   function load(s) {
     if (scene) {
       sun?.shadow.dispose()
+      rig?.mesh.skeleton.dispose()
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()
         if (!o.isSprite && o.geometry && !Object.values(geo).includes(o.geometry)) o.geometry.dispose()
@@ -1273,7 +1432,17 @@ export function renderer(canvas) {
     lit('s', accent, 0, 9.75, -45, 0.71)
 
     for (let t of Object.values(m.sites)) shrine(t)
+    weather = atmosphere(idx, accent, rand)
+    if (water) water.material.onBeforeCompile = weather.sea
+    scene.add(weather.streaks)
+    rig = hunter(idx % 5)
+    scene.add(rig.mesh)
+    rig.shadow = new T.Mesh(geo.q, shade)
+    rig.shadow.rotation.x = -Math.PI / 2
+    rig.shadow.scale.set(2.4, 1.8, 1)
+    scene.add(rig.shadow)
     for (let { k, mat, items } of batches.values()) {
+      if (mat.isMeshLambertMaterial) mat.onBeforeCompile = weather.shade
       let a = new T.InstancedMesh(geo[k], mat, items.length)
       items.forEach(([matrix, col], j) => {
         a.setMatrixAt(j, matrix)
@@ -1365,7 +1534,7 @@ export function renderer(canvas) {
     scene.add(dust)
     mist = group()
     const fogMat = new T.SpriteMaterial({ map: halo, color: colors[1], transparent: true, depthWrite: false })
-    for (let j = 0; j < 14; j++) {
+    for (let j = 0; j < 23; j++) {
       const veil = new T.Sprite(fogMat)
       veil.position.set(0, 0.27 + height(j * 5), -j * 5)
       veil.scale.set(14, 1.9 + (j % 3) * 0.51, 1)
@@ -1417,6 +1586,7 @@ export function renderer(canvas) {
     lastT = t
     camera.position.set(s.x, y + action.h, -s.y)
     camera.rotation.set(s.pitch, -s.a, 0, 'YXZ')
+    weather.update(s, t, o)
     sky.position.copy(camera.position)
     sky.material.uniforms.t.value = o.still ? 0 : t
     if (water) {
@@ -1452,6 +1622,15 @@ export function renderer(canvas) {
       judge.userData.face.rotation.x = n === 4 ? 0.68 : o.still ? 0.18 : 0.18 + 0.047 * Math.sin(t * 1.9)
       judge.userData.face.rotation.z = n === 4 ? 0.12 : s.eye ? -0.23 : 0
     }
+    const apparition = mob || action.fall
+    rig.shadow.visible = rig.mesh.visible = !!apparition?.hunter
+    if (rig.mesh.visible) {
+      const f = apparition
+      rig.mesh.position.set(f.x, height(f.y) + 0.05, -f.y)
+      rig.shadow.position.set(f.x, height(f.y) + 0.075, -f.y)
+      if (mob) rig.mesh.rotation.y = Math.atan2(s.x - f.x, f.y - s.y)
+      rig.pose(f, t, dt, mob ? 0 : 1 - f.left / 0.75, o.still)
+    }
     if (action.fall && !mob) {
       const f = action.fall
       enemy.visible = true
@@ -1474,6 +1653,7 @@ export function renderer(canvas) {
         dt,
       )
     }
+    if (rig.mesh.visible) enemy.visible = false
     const r = m.sites.R,
       fly = s.read && dist(s, r) > 3
     const dx = Math.cos(s.a),
@@ -1582,6 +1762,7 @@ export function renderer(canvas) {
         for (let j = 0; j < bounds.length; j++) {
           const b = bounds[j]
 
+          if (s.y < 12 && b.center.z < -68 && b.radius < 10) continue
           if (quality < 3 && !frustum.intersectsSphere(b)) continue
           const D = b.center.distanceToSquared(camera.position)
           if (k === 'grass' && D > [64, 121, 256, 400, 625][quality]) continue

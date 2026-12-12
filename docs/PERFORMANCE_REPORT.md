@@ -1,3 +1,27 @@
+# 0.9.0 · Mediciones en Chromium 158 y SwiftShader
+
+Debian Linux, AMD EPYC 9V74, 9,7 GiB de RAM total expuesta. Ventana de 1280 × 720. Cada fila resume tests/profiles.py con dos fotogramas estáticos y dos en avance, sincronizados mediante lectura de un píxel. Llamadas y triángulos del primero. Los tiempos se indican en ms. La muestra breve mide estas vistas de entrada. Quedan pendientes los peores casos del norte con enemigos en movimiento y mediciones en GPU. [Datos completos](evidence/profiles-09.jsonl).
+
+|Región|Perfil|Búfer|Carga|Quieto|Avance|Llamadas|Triángulos|
+|---|---|---|---:|---:|---:|---:|---:|
+|I|Retro|540 × 303|1168|59.8|48.9|138|22534|
+|I|Bajo|850 × 478|223|137.8|132.3|142|46011|
+|I|Medio|1280 × 720|291|273.2|269.6|233|71485|
+|I|Alto|1280 × 720|872|407.0|496.2|235|111288|
+|I|Ultra|1280 × 720|545|423.6|448.2|236|112214|
+|VI|Retro|540 × 303|316|38.8|30.5|132|14756|
+|VI|Bajo|850 × 478|97|54.0|55.3|137|16066|
+|VI|Medio|1280 × 720|132|127.1|134.9|276|21930|
+|VI|Alto|1280 × 720|523|214.1|237.6|278|47758|
+|VI|Ultra|1280 × 720|251|231.2|258.4|279|47760|
+|IX|Retro|540 × 303|287|35.4|27|116|12258|
+|IX|Bajo|850 × 478|99|60.7|65.3|152|15674|
+|IX|Medio|1280 × 720|141|123.3|114.7|257|20902|
+|IX|Alto|1280 × 720|505|180.7|228.9|259|45470|
+|IX|Ultra|1280 × 720|235|182.1|201.5|260|45472|
+
+---
+
 # Beta 0.8.0 · Comparación con 0.7.0
 
 Debian 13 x86-64, CPU expuesta AMD EPYC 9V74, aproximadamente 9,15 GiB de RAM disponible al consultar el entorno de 0.8. Chromium 158.0.8127.0 sin pantalla, ANGLE Vulkan sobre SwiftShader. Sin GPU física expuesta. Las ejecuciones se hicieron en dos instancias del mismo tipo. La carga de máquina, el arranque en frío de I Retro y el orden fijo de los perfiles limitan la comparación.

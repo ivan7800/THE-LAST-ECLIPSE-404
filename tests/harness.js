@@ -65,12 +65,14 @@ window.qa = {
     return s.songs.length
   },
   exit() {
+    this.hour()
     this.pilot('B')
     if (s.i === 9) return mode
     this.pilot('X')
     return s.i
   },
   win(n) {
+    this.hour()
     this.pilot('B', n)
     return [mode, sheet.querySelector('h2').textContent]
   },
@@ -129,6 +131,7 @@ window.qa.otherEndings = function () {
     this.setup()
     for (let i = 0; i < 10; i++) {
       if (this.story() === 'paint') this.resolve()
+      this.hour()
       if (i < 9) {
         this.pilot('B', share ? 0 : 1)
         this.pilot('X')
@@ -317,4 +320,120 @@ window.qa.rite = function () {
   if (nearby()?.id !== 'H') throw Error('shortcut')
   o.lang = 0
   return s.trials[i]
+}
+window.qa.hour = function () {
+  const i = s.i
+  if (!waiting(s)) return
+  if (goal(s) !== 'J') throw Error('petition')
+  this.pilot('B')
+  if (s.votes.length > i || !active) throw Error('premature vote')
+  this.pilot('J')
+  changeBank()
+  if (!mob?.hunter) throw Error('hunter missing')
+  for (const id of i % 2 ? 'SF' : 'FS') {
+    if (id === 'S') action('eye')
+    this.pilot(id)
+  }
+  if (goal(s) !== 'Y') throw Error('records ' + s.hours)
+  walk(s, 'Y')
+  action('use')
+  const correct = hours[i][6]
+  buttons()[(correct + 1) % 3].click()
+  if (s.hours[i] !== 4 || !validate(s)) throw Error('incorrect answer')
+  buttons()[0].click()
+  buttons()[correct].click()
+  buttons()[i % 2].click()
+  buttons()[0].click()
+  if (!active || goal(s) !== 'B' || s.hours[i] !== 5 + (i % 2) || !validate(s) || nearby()?.id !== 'B')
+    throw Error('resolve')
+}
+window.qa.horizon = function (i, q) {
+  o.quality = q
+  o.effects = 88
+  o.mist = 80
+  o.still = false
+  o.lang = 0
+  o.difficulty = 0
+  begin({ ...fresh(), i, votes: Array(i).fill(0) })
+  if (this.story() === 'paint') this.resolve()
+  this.pilot('J')
+  changeBank()
+  walk(s, i % 2 ? 'F' : 'S')
+  const pt = path(s, mob, mapFor(s).sites.J)[0]
+  s.x = mob.x + (pt.x - mob.x) * 0.84
+  s.y = mob.y + (pt.y - mob.y) * 0.84
+  if (!clear(s, s.x, s.y)) throw Error('hunter shot ' + i)
+  s.a = Math.atan2(mob.x - s.x, mob.y - s.y)
+  s.pitch = -0.085
+  s.time = 3
+  this.shot()
+  return [i, s.x, s.y, mob.x, mob.y, dist(s, mob), mob.hunter]
+}
+window.qa.panorama = function () {
+  s.x = 0
+  s.y = 72
+  s.a = 0
+  s.pitch = 0.13
+  if (!clear(s, s.x, s.y)) throw Error('bad position')
+  return this.shot()
+}
+window.qa.predator = function () {
+  const k = s.i % 5
+  o.difficulty = 1
+  const test = (cond) => {
+    if (!cond) throw Error('hunter ' + k)
+  }
+  test(mob && mob.hunter && clear(s, mob.x, mob.y))
+  test(sight(s, s, mob))
+  s.eye = false
+  step = elapsed + 1
+  if (k === 0) {
+    enemy(0.05, false, true)
+    test(mob.alert <= 0)
+    enemy(0.05, true, false)
+    test(mob.rush && mob.alert > 0)
+  } else if (k === 1) {
+    enemy(0.05, false, false)
+    test(mob.alert <= 0)
+    s.eye = true
+    enemy(0.05, false, false)
+    test(mob.alert > 0)
+  } else if (k === 2) {
+    const point = { ...mob }
+    enemy(0.05, false, false)
+    test(dist(point, mob) === 0)
+    s.a += Math.PI
+    enemy(0.05, false, false)
+    test(mob.alert > 0)
+  } else if (k === 3) {
+    enemy(0.05, false, true)
+    test(mob.alert <= 0)
+    enemy(0.05, false, false)
+    test(mob.alert > 0)
+    action('lure')
+    test(mob.lure > 0)
+  } else {
+    s.ink = 65
+    enemy(0.05, false, false)
+    test(mob.alert > 0)
+    act.block = true
+    s.x += (mob.x - s.x) * 0.35
+    s.y += (mob.y - s.y) * 0.35
+    enemy(0.05, false, false)
+    test(mob.fear > 0)
+  }
+  s.a = Math.atan2(mob.x - s.x, mob.y - s.y)
+  s.x = mob.x - Math.sin(s.a) * 1.3
+  s.y = mob.y - Math.cos(s.a) * 1.3
+  test(clear(s, s.x, s.y))
+  mob.hp = 1
+  combat = 0
+  s.st = 100
+  strike('hit')
+  test(!mob && act.fall.hunter && s.hunted.includes(s.i))
+  act.fall.left = 0.31
+  this.shot()
+  begin(store.read(0))
+  test(!mob && s.hours[s.i] === 1)
+  return true
 }

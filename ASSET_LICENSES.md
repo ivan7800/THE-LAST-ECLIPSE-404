@@ -17,3 +17,5 @@ Beta 0.6. Los textos bilingües de Iria, rosetones, niebla por capas y articulac
 En 0.7, los interiores, jueces, atavíos y máscaras se construyen en Three.js con geometría del proyecto. Los diez casos bilingües son originales. art/house-01.jpg a house-10.jpg son capturas de la partida instrumentada en Chromium. art/tribunals-07.jpg reúne las diez capturas por orden de región. No se añadieron recursos de terceros.
 
 En 0.8, las terrazas y sus horizontes se generan con geometría propia en src/render.js. Las cuatro llamadas de aviso proceden de síntesis Web Audio. art/terraces.jpg combina capturas del arnés de Chromium. No se añadieron recursos de terceros.
+
+En 0.9 la geometría, los esqueletos, los materiales y las animaciones de los cazadores se generan con código propio sobre Three.js. Los escenarios, la bruma y la precipitación también son procedurales. Las láminas hours.jpg y hunters.jpg reúnen capturas de la compilación instrumentada. Sin nuevas dependencias externas.

@@ -1,3 +1,11 @@
+# Las horas huecas · 0.9.0 beta 1
+
+Se amplía cada región con una petición, dos huellas, una deducción y una decisión. Hay 278 celdas adicionales en diez trazados. Compartir la hora baja seis puntos la corrupción y reduce un 27 % la velocidad del siguiente cazador. Guardarla recupera hasta 30 PS y un bálsamo. La última afecta al epílogo. Se conservan los cinco desenlaces.
+
+Los cinco cazadores nuevos tienen un esqueleto de 17 huesos y una malla ponderada por criatura. Los personajes anteriores conservan sus animaciones propias. La nueva bruma, la precipitación y los reflejos se adaptan al perfil. Se mantiene la beta a falta de evaluación artística, duración humana y pruebas de hardware.
+
+---
+
 # 0.8.0 beta 1 · Las terrazas del eclipse
 
 Diez desvíos al sur de las casas, tres altares por región y escenas opcionales en los cinco epílogos. Cambian los avisos enemigos, la respuesta de la guardia, el director y el detalle de la vegetación. La ruta principal conserva sus requisitos. El portátil y el ZIP web están en la raíz junto a SHA256SUMS. La primera carga de la PWA necesita red. Cierra las pestañas de la versión antigua y vuelve a entrar para aplicar la actualización. Comprueba 0.8.0 en el menú.

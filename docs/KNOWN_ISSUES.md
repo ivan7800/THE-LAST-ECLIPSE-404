@@ -1,3 +1,9 @@
+# Límites de 0.9
+
+Los distritos usan una estructura común de investigación. Falta medir repetición, claridad de las pistas, equilibrio de los encuentros y duración con personas. El esqueleto de los cinco cazadores es compartido y procedural, sin captura de movimiento ni ajuste de pies al terreno. El resto del reparto mantiene el sistema anterior. Las bandas de luz carecen de oclusión volumétrica por objeto. La prueba en SwiftShader no acredita FPS estables. Pendientes GPU, mando físico y sesiones largas en Windows y Linux.
+
+---
+
 # Límites y defectos conocidos
 - La campaña se puede cerrar, pero está condensada. No existe una medición humana de duración. Los recorridos automatizados no representan tiempo real de juego.
 - Los capítulos comparten la estructura de tres estaciones, una escalinata y un encuentro. Las ramas son locales. El caballo se descartó en favor de la senda a pie. El bosque, las aldeas y los interiores no tienen la escala ni la densidad final solicitada.

@@ -60,3 +60,20 @@ Resuelve W. Sube la escalera sur y activa los altares con E. Un error conserva l
 |VIII|K dos veces, N agachado, Z en guardia|
 |IX|Z mirando arriba, N mirando abajo, K mirando arriba|
 |X|Voz libre sigue K, N, Z. Voz sellada sigue Z, N, K. En ambas abre el Ojo en Z.|
+
+## Soluciones de las horas huecas · 0.9
+
+Lee J, busca F con el Ojo cerrado y S con el Ojo abierto. En Y puedes reintentar sin perder pruebas y volver al trono tras elegir qué hacer con la hora.
+
+|Región|Respuesta|Amenaza|Cómo evitarla|
+|---|---|---|---|
+|1|Tejo|El venado de hollín|Carga si corres. Pasa agachado.|
+|2|Cuatro|La cantora sin boca|Busca el brillo del Ojo. Ciérralo.|
+|3|A las siete|El sacristán de cobre|Se detiene bajo tu mirada.|
+|4|Este|La viuda del puente|Sigue los pasos. Usa un señuelo.|
+|5|Dos arañazos|El cobrador de años|Rastrea la corrupción. La guardia lo hace retroceder.|
+|6|Plomo|El venado de hollín|Carga si corres. Pasa agachado.|
+|7|VIII|La cantora sin boca|Busca el brillo del Ojo. Ciérralo.|
+|8|Tres|El sacristán de cobre|Se detiene bajo tu mirada.|
+|9|III|La viuda del puente|Sigue los pasos. Usa un señuelo.|
+|10|La de dos marcas|El cobrador de años|Rastrea la corrupción. La guardia lo hace retroceder.|

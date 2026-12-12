@@ -1,3 +1,22 @@
+# Estado de 0.9.0 beta 1
+
+|Criterio|Resultado|
+|---|---|
+|1. Regiones|Diez ampliaciones conectadas. Evaluación artística pendiente.|
+|2. Duración|Sin cronometraje humano.|
+|3. Personajes|Esqueleto completo en las cinco incorporaciones. Pendiente el resto.|
+|4. Terror|Niebla y amenazas contextuales. Falta evaluar intensidad.|
+|5. Equilibrio|Conductas y rutas probadas con automatización. Falta prueba libre.|
+|6. Persistencia|Migración 0.6 a 0.8, reanudación, viajes y derrota de cazadores en pruebas.|
+|7. Interfaz|Texto ES/EN. Falta revisión externa y accesibilidad manual.|
+|8. GPU física|Pendiente.|
+|9. Errores críticos|Recorridos automatizados. Falta validación prolongada.|
+|10. Distribución|Paquetes y PWA en pruebas. Consultar Actions para el despliegue.|
+|11. Sesiones humanas|Pendiente.|
+|12. Valoración|Beta con más exploración y combate. Sin evidencia para 9,5.|
+
+---
+
 # Evaluación de 0.8.0 beta 1
 
 |Criterio|Estado|Evidencia y límite|
