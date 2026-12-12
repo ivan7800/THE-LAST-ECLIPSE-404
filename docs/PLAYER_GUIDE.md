@@ -43,3 +43,20 @@ Recoge una memoria L y vuelve al cuervo R de la región anterior. Una estrella s
 Cada región tiene una casa al sur de la entrada. Gira al empezar o abre M y selecciona su nombre. Consulta el registro U y la declaración V en cualquier orden. J conserva las pistas. Ante W, deduce qué pasó y elige qué hacer con la voz del testigo. Puedes volver a intentarlo sin penalización si te equivocas. La decisión final queda guardada.
 
 Liberar la voz retira a la criatura de la región y reduce hasta doce puntos de corrupción. Sellarla abre un paso de W a la memoria L y concede un bálsamo si queda sitio. El balance de voces deja una huella en el epílogo. Las casas son opcionales y se puede regresar desde los santuarios.
+
+## Soluciones de las terrazas · 0.8
+
+Resuelve W. Sube la escalera sur y activa los altares con E. Un error conserva los pasos válidos. K es la copa, N la aguja y Z el aro. Tras el rito se disipan hasta ocho puntos de corrupción una sola vez. Vuelve a tocar cualquier altar de esa terraza para bajar a H.
+
+|Región|Pasos en orden|
+|---|---|
+|I|K, Z agachado, N|
+|II|N, K en guardia, N, Z|
+|III|N hacia 90°, K hacia 180°, Z hacia 270°|
+|IV|Z con Ojo cerrado, N abierto, K cerrado|
+|V|N abierto, Z agachado, N cerrado, K|
+|VI|K agachado, Z hacia 0°, K, N|
+|VII|Z de espaldas, K con Ojo abierto, N de espaldas|
+|VIII|K dos veces, N agachado, Z en guardia|
+|IX|Z mirando arriba, N mirando abajo, K mirando arriba|
+|X|Voz libre sigue K, N, Z. Voz sellada sigue Z, N, K. En ambas abre el Ojo en Z.|

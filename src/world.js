@@ -1,9 +1,10 @@
+import { decks, rites } from './terraces.js'
 import { wings } from './houses.js'
 import { unlockedSpells } from './echoes.js'
 import { vigils } from './vigils.js'
 // North is positive y. Renderer uses (x, height, -y).
 export const U = 5,
-  ids = 'RACDHLTBXP123UVW'
+  ids = 'RACDHLTBXP123UVWKNZ'
 const plans = [
   '....@.... ...++H... .A.+R+... .+.+++... .+++.+..T ..L..++++ ...C.+... ...+++D.. ....+....',
   '....@.... ..++R++.. ..+.H.+.. ..A+++D.. ..+.+++.. .L++++++. ..+.+.+.. ..++C++.. ....+....',
@@ -56,8 +57,8 @@ export function layout(i, inside = false) {
     for (let n = 0; n < 3; n++)
       rows[10 + n] = n === 1 ? paths[n].slice(0, 4) + 'B' + paths[n].slice(5) : paths[n]
   }
-  const offset = inside ? 0 : wings[i].length
-  if (!inside) rows.unshift(...wings[i])
+  const offset = inside ? 0 : wings[i].length + decks[i].length
+  if (!inside) rows.unshift(...decks[i], ...wings[i])
   const sites = {},
     tiles = []
   rows.forEach((s, y) =>
@@ -80,10 +81,11 @@ export const maps = plans.map((_, i) => layout(i)),
 export const mapFor = (s) => (s.inside ? paint : maps[s.i])
 export const clamp = (a, b, c) => Math.min(c, Math.max(a, b)),
   dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
-export const height = (y) => clamp((y - 42.5) * 0.4, 0, 2)
+export const height = (y) => (y < 0 ? clamp((-y - 27.5) * 0.6, 0, 3) : clamp((y - 42.5) * 0.4, 0, 2))
 export function fresh() {
   return {
     v: 3,
+    trials: Array(10).fill(0),
     houses: Array(10).fill(0),
     atlas: { version: 1, rooms: {}, echoes: [] },
     songs: [],
@@ -299,6 +301,7 @@ export function validate(s) {
     s.beat = 0
   }
   if (s?.v === 3 && !('atlas' in s)) s.atlas = fresh().atlas
+  if (s?.v === 3 && !('trials' in s)) s.trials = Array(10).fill(0)
   if (s?.v === 3 && !('houses' in s)) s.houses = Array(10).fill(0)
   if (!s || s.v !== 3 || Object.keys(s).sort().join() !== Object.keys(fresh()).sort().join()) return false
   const atlas = s.atlas
@@ -317,6 +320,11 @@ export function validate(s) {
   if (
     !Array.isArray(s.houses) ||
     s.houses.length !== 10 ||
+    !Array.isArray(s.trials) ||
+    s.trials.length !== 10 ||
+    s.trials.some(
+      (n, i) => !Number.isInteger(n) || n < 0 || n > rites[i][1].split(' ').length || (n && s.houses[i] < 4),
+    ) ||
     s.houses.some((x, i) => !Number.isInteger(x) || x < 0 || x > 5 || (i > high && x))
   )
     return false

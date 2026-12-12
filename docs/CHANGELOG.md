@@ -1,3 +1,13 @@
+# 0.8.0 beta 1 · 12 de diciembre de 2026
+
+- Diez terrazas, pistas en dos niveles, inscripciones, descenso a H y consecuencias narrativas.
+- Avisos por familia, interrupción, animación de caída visible, brújula y contraste del mapa.
+- Compatibilidad con guardados previos, nuevas pruebas de recorridos y medidas de tres regiones.
+
+---
+
+## Archivo de versiones anteriores
+
 # Historial
 ## 0.4.0 beta 1
 - Migración del mapa de rayos a Three.js y WebGL 2, con cámara libre, altura, escaleras e instancias.

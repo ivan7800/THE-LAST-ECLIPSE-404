@@ -16,6 +16,7 @@ export function renderer(canvas) {
     p: new T.ConeGeometry(0.5, 1, 8),
     d: new T.OctahedronGeometry(0.5),
     o: new T.TorusGeometry(0.5, 0.028, 4, 24),
+    branch: new T.CylinderGeometry(0.33, 0.51, 1, 4, 1, true),
     l: new T.CylinderGeometry(0.33, 0.51, 1, 5),
     q: new T.PlaneGeometry(),
   }
@@ -175,7 +176,7 @@ export function renderer(canvas) {
     const c = rand() < 0.5 ? 0x232127 : 0x362b2d
     function limb(a, b, d, len, w, rx, rz, n) {
       let dir = new T.Vector3(0, len, 0).applyEuler(new T.Euler(rx, 0, rz))
-      part('l', c, a + dir.x / 2, b + dir.y / 2, d + dir.z / 2, w, len * 1.12, w, rz, rx)
+      part(n ? 'branch' : 'l', c, a + dir.x / 2, b + dir.y / 2, d + dir.z / 2, w, len * 1.12, w, rz, rx)
       a += dir.x
       b += dir.y
       d += dir.z
@@ -504,6 +505,100 @@ export function renderer(canvas) {
       }
     }
   }
+  function skyline() {
+    const z = 58,
+      c = colors[3],
+      trim = colors[4]
+    // A distinct horizon beyond the last accessible stone.
+    for (const side of [-1, 1]) {
+      spire(side * (idx % 2 ? 13 : 10), -6, z + 3, 17 + (idx % 4) * 3, 3, c)
+      if (idx === 0) tree(side * 6, -2, z, 15)
+      if (idx === 1)
+        for (let j = 0; j < 7; j++) {
+          const h = 21 - j * 1.9,
+            x = side * (1 + j * 1.6)
+          part('c', brass, x, h / 2, z, 1.35, h, 1.35)
+          box(black, x, h * 0.68, z - 0.65, 0.58, 1, 0.1)
+          lit('b', accent, x, h * 0.68, z - 0.71, 0.5, 0.08, 0.04)
+        }
+      if (idx === 3) {
+        part('o', black, side * 5, 7, z, 9, 9, 9)
+        for (let j = 0; j < 8; j++) box(trim, side * 5, 7, z, 8.9, 0.18, 0.17, (j * Math.PI) / 8)
+        box(0x571522, side * 7, 15, z, 3, 11, 0.16, side * 0.13)
+      }
+      if (idx === 4)
+        for (let j = 0; j < 8; j++) {
+          const a = j * 0.33
+          part('l', bone, side * (3 + 3 * Math.sin(a)), 6 + j * 1.18, z, 1, 7, 0.8, -side * (1.17 - a * 0.47))
+          lit('s', accent, side * 2, 5 + j * 1.3, z, 0.43)
+        }
+      if (idx === 5)
+        for (let j = 0; j < 7; j++)
+          part('d', j % 2 ? 0x447196 : 0x84b7c5, side * (3 + j * 2), 0, z + j, 4, 19 + j * 3, 4, -side * 0.27)
+      if (idx === 6)
+        for (let j = 0; j < 3; j++) {
+          let x = side * (2 + j * 4)
+          box(brass, x, 10, z + j, 3.8, 13 - j * 2, 0.4)
+          box(black, x, 10, z + j - 0.27, 3.2, 12 - j * 2, 0.2)
+          skull(x, 10, z + j - 0.7, 2, bone)
+        }
+      if (idx === 7)
+        for (let j = 0; j < 5; j++) {
+          arch(side * (2 + j * 4), 0, z, 4, 15 - j)
+          box(0x701125, side * (2 + j * 4), 7, z, 2.4, 8 - j, 0.22)
+          lit('d', accent, side * (2 + j * 4), 7, z - 0.22, 0.67, 2, 0.19)
+        }
+    }
+    if ([0, 2, 5, 8, 9].includes(idx)) {
+      const radius = [3, 0, 8, 0, 0, 5, 0, 0, 7, 10][idx]
+      lit('o', accent, 0, 11, z, radius * 2, radius * 2, 4)
+      if (idx === 2)
+        for (let j = 0; j < 12; j++) {
+          const a = (j * Math.PI) / 6
+          box(brass, 6 * Math.cos(a), 11 + 6 * Math.sin(a), z, 1.35, 0.27, 0.25, a)
+        }
+      if (idx === 8) for (let j = 0; j < 4; j++) part('o', brass, 0, 11, z, 17, 17, 17, j * 0.76, 1.1)
+      if (idx === 9)
+        for (let j = -4; j <= 4; j++)
+          box(0x822332, j * 1.5, 14, z - 1, 0.54, 13 + Math.cos(j) * 4, 0.16, j * 0.07)
+      orb(black, 0, 11, z, radius * 1.2, radius * 1.2, 2)
+      lit('d', accent, 0, 11, z - 1.1, 0.52, radius * 0.78, 0.3)
+    }
+  }
+  function deck(x, z, id) {
+    const c = colors[3],
+      trim = colors[4]
+    if (z === 30) {
+      skyline()
+      for (let j = 0; j < 10; j++) {
+        rock(c, x, 0.3 * j, z - 2.25 + j * 0.5, 5, 0.58, 0.52)
+        for (let d of [-1, 1]) box(trim, x + d * 2.35, 0.3 * j + 0.34, z - 2.25 + j * 0.5, 0.28, 0.8, 0.51)
+      }
+      arch(x, 3, z + 2.5, 4.7, 6)
+      return
+    }
+    rock(c, x, 2.48, z, 5, 1.04, 5)
+    part('p', trim, x, -1, z, 6, 7, 6, Math.PI)
+    for (let d of [-1, 1]) {
+      box(trim, x + d * 2.16, 3.01, z, 0.08, 0.022, 5)
+      box(trim, x, 3.01, z + d * 2.16, 5, 0.022, 0.08)
+      for (let [dx, dz] of [
+        [d, 0],
+        [0, d],
+      ]) {
+        if (m.has(x + 5 * dx, -z - 5 * dz)) continue
+        const a = x + dx * 2.42,
+          b = z + dz * 2.42
+        box(c, a, 3.19, b, dx ? 0.27 : 5, 0.38, dz ? 0.27 : 5)
+        box(brass, a, 3.82, b, dx ? 0.1 : 5, 0.095, dz ? 0.1 : 5)
+        for (let j of [-2, 0, 2]) {
+          box(trim, a + j * dz, 3.6, b + j * dx, 0.24, 1.2, 0.24)
+          if (!j) lit('d', accent, a, 4.32, b, 0.23, 0.49, 0.23)
+        }
+      }
+    }
+    if (id !== '+') part('o', brass, x, 3.035, z, 3.3, 3.3, 0.5, 0, 1.57)
+  }
   function landscape() {
     const i = idx,
       c = colors[3],
@@ -574,7 +669,8 @@ export function renderer(canvas) {
     }
     for (let { x, y: v, id } of m.tiles) {
       if (v < 0) {
-        chamber(x, -v, id)
+        if (v <= -30) deck(x, -v, id)
+        else chamber(x, -v, id)
         continue
       }
       let y = height(v),
@@ -669,6 +765,20 @@ export function renderer(canvas) {
     if ('BG@'.includes(id)) return
     const col = id === 'H' ? 0x71ebf6 : id === 'L' || id === 'T' ? 0x8bcaff : accent
     shadow(x, y, z, 4.4, 4.4)
+    if ('KNZ'.includes(id)) {
+      part('c', colors[3], x, y + 0.56, z, 1.16, 1.12, 1.16)
+      for (const h of [0.12, 0.92, 1.14]) part('c', brass, x, y + h, z, 1.29, 0.08, 1.29)
+      if (id === 'K') {
+        part('l', brass, x, y + 1.49, z, 1.46, 0.65, 1.46, Math.PI)
+        lit('c', accent, x, y + 1.82, z, 1.31, 0.04, 1.31)
+      } else if (id === 'N') {
+        part('d', bone, x, y + 2, z, 0.49, 2.32, 0.49)
+        lit('d', accent, x, y + 3.26, z, 0.24, 0.49, 0.24)
+      } else {
+        for (let a of [0, 1.57]) lit('o', accent, x, y + 1.94, z, 1.58, 1.58, 1.58, 0, 0, a)
+      }
+      return
+    }
     if ('UVW'.includes(id)) {
       part('c', colors[3], x, 0.55, z, 1.2, 1.1, 1.2)
       for (const h of [0.11, 0.95, 1.14]) part('c', brass, x, h, z, 1.32, 0.08, 1.32)
@@ -1176,7 +1286,7 @@ export function renderer(canvas) {
         geo[k].computeBoundingSphere()
         let bounds = items.map(([mat]) => geo[k].boundingSphere.clone().applyMatrix4(mat))
         a.frustumCulled = false
-        vis.push({ a, bounds, items, previous: new Int32Array(items.length).fill(-1) })
+        vis.push({ k, a, bounds, items, previous: new Int32Array(items.length).fill(-1) })
       }
     }
     batches.clear()
@@ -1336,6 +1446,7 @@ export function renderer(canvas) {
       const q = m.sites.W,
         n = s.houses[s.i]
       judge.visible = dist(s, q) < 18
+      judge.position.y = 2.4 + (n === 4 ? -0.31 : 0.05 * Math.sin(t * 1.7))
       judge.rotation.y = Math.atan2(s.x - q.x, q.y - s.y)
       judge.userData.seal.visible = n === 5
       judge.userData.face.rotation.x = n === 4 ? 0.68 : o.still ? 0.18 : 0.18 + 0.047 * Math.sin(t * 1.9)
@@ -1351,13 +1462,14 @@ export function renderer(canvas) {
     boss.position.set(0, 2.13 + 0.14 * Math.sin(t * 1.9), -55)
     boss.rotation.y = Math.atan2(s.x, 55 - s.y)
     boss.visible = s.votes.length <= s.i && !s.inside && (quality > 1 || s.y > 22)
-    enemy.visible = !!mob && (!mob.hidden || s.eye) && (quality > 1 || dist(s, mob) < (quality ? 28 : 20))
+    if (!action.fall || mob)
+      enemy.visible = !!mob && (!mob.hidden || s.eye) && (quality > 1 || dist(s, mob) < (quality ? 28 : 20))
     if (mob) {
       enemy.position.set(mob.x, height(mob.y) + 0.11 + 0.095 * Math.sin(t * 4), -mob.y)
       enemy.rotation.y = Math.atan2(s.x - mob.x, mob.y - s.y)
       enemy.rotation.x = T.MathUtils.damp(
         enemy.rotation.x,
-        mob.timer > 0.78 ? -0.32 : mob.fear > 0 ? 0.21 : 0,
+        mob.wind ? 0.39 : mob.timer > 0.78 ? -0.32 : mob.fear > 0 ? 0.21 : 0,
         11,
         dt,
       )
@@ -1386,6 +1498,11 @@ export function renderer(canvas) {
       bird.userData.ready = true
     }
     bird.position.lerp(dest, 1 - Math.exp(-dt * 5))
+    bird.rotation.z =
+      fly && !o.still
+        ? clamp((bird.position.x - dest.x) * dx + (bird.position.z - dest.z) * dz, -0.35, 0.35)
+        : 0
+    bird.rotation.x = fly ? -0.09 : s.eye ? 0.21 : 0.07 * Math.sin(t * 2.5)
     bird.rotation.y = fly ? -s.a + Math.PI : 1.17 + 0.28 * Math.sin(t * 1.2)
     bird.children.forEach((b) => {
       if (b.name === 'wing') {
@@ -1409,7 +1526,7 @@ export function renderer(canvas) {
           k = (j % 3) / 3
         b.position.set(
           a.x + (c.x - a.x) * k,
-          height(a.y) + 0.19 + 0.04 * Math.sin(t * 3 + j),
+          height(a.y + (c.y - a.y) * k) + 0.19 + 0.04 * Math.sin(t * 3 + j),
           -a.y - (c.y - a.y) * k,
         )
       })
@@ -1419,12 +1536,9 @@ export function renderer(canvas) {
       spellRing.scale.setScalar(o.still ? 0.66 : 1.55 - action.cast)
     }
     hand.visible = action.attack > 0 || action.block || o.blade
-    hand.position.set(
-      0.32 - action.attack * 0.31,
-      -0.34 + action.attack * 0.17 + (action.block ? 0.16 : 0),
-      -0.54,
-    )
-    hand.rotation.set(-0.71 - action.attack * 1.25, 0, action.block ? 1.36 : -0.27 + action.attack * 1.32)
+    const recoil = action.attack * (o.still ? 0.4 : 1)
+    hand.position.set(0.32 - recoil * 0.31, -0.34 + recoil * 0.17 + (action.block ? 0.16 : 0), -0.54)
+    hand.rotation.set(-0.71 - recoil * 1.25, 0, action.block ? 1.36 : -0.27 + recoil * 1.32)
     hand.children[1].scale.x = [0.067, 0.095, 0.135, 0.049][s.weapon]
     hand.children[1].material.color.set([0xd1dadd, 0xe9f9ff, 0xb7a3ff, 0xc08643][s.weapon])
     hand.children[2].scale.x = s.weapon === 3 ? 0.08 : 0.24
@@ -1439,7 +1553,7 @@ export function renderer(canvas) {
       if (g === enemy && !mob) continue
       if (!g.visible || !g.userData.arms) continue
       const attacking = g === enemy && mob.timer > 0.78
-      const reach = attacking ? Math.sin((1.48 - mob.timer) * 4.48) : 0
+      const reach = g === enemy && mob.wind ? -0.62 : attacking ? Math.sin((1.48 - mob.timer) * 4.48) : 0
       const recoil = g === enemy ? (mob.hit || 0) * 2 : 0
       const stride = g === enemy && mob.alert > 0 ? 0.46 : 0.09
       for (const { shoulder, elbow, side } of g.userData.arms) {
@@ -1462,7 +1576,7 @@ export function renderer(canvas) {
       const frustum = new T.Frustum().setFromProjectionMatrix(
         new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
       )
-      for (const { a, bounds, items, previous } of vis) {
+      for (const { k, a, bounds, items, previous } of vis) {
         let n = 0,
           changed = false
         for (let j = 0; j < bounds.length; j++) {
@@ -1470,6 +1584,8 @@ export function renderer(canvas) {
 
           if (quality < 3 && !frustum.intersectsSphere(b)) continue
           const D = b.center.distanceToSquared(camera.position)
+          if (k === 'grass' && D > [64, 121, 256, 400, 625][quality]) continue
+          if (quality >= 3 && D > 1600 && !frustum.intersectsSphere(b) && b.radius < 8) continue
           if (quality <= 1 && b.radius < 0.85 && D > 225) continue
           if (quality === 0 && D > 576 && b.radius < 4) continue
           if ((b.radius < 0.42 && D > 1050) || (b.radius < 1.6 && D > 2200) || (b.radius < 6.5 && D > 6300))

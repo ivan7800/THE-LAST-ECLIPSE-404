@@ -1,3 +1,24 @@
+# Evaluación de 0.8.0 beta 1
+
+|Criterio|Estado|Evidencia y límite|
+|---|---|---|
+|1. Diez regiones|Parcial|Diez plantas nuevas y diez horizontes visibles en [capturas](../art/terraces.jpg). Las estaciones principales comparten estructura.|
+|2. Ritmo y duración|Pendiente|Sin recorridos humanos completos.|
+|3. Personajes|Parcial|Cuervo, juez, arma en primera persona y animaciones de ataque y caída procedurales. Falta animación esquelética completa.|
+|4. Terror contextual|Parcial|Pausas, peligro, movimiento, heridas, corrupción y veredicto afectan al director. Falta evaluar la experiencia sonora y la repetición.|
+|5. Equilibrio|Parcial|Pruebas de aviso, defensa, evasión y rituales. Falta jugar con cada combinación de equipo y dificultad.|
+|6. Guardado y viajes|Parcial|Migración 0.6 y 0.7, corrupción de archivo, recargas, atajos y viajes entre las diez zonas. Cobertura no exhaustiva.|
+|7. Interfaz bilingüe|Parcial|Ritos alternados ES/EN, ajustes y menú en cuatro tamaños. Falta evaluación de lectores y mando físico.|
+|8. GPU física|Pendiente|[15 mediciones por versión](PERFORMANCE_REPORT.md) en SwiftShader.|
+|9. Errores críticos|Parcial|Cinco desenlaces automatizados. Falta prueba libre prolongada.|
+|10. Distribución|Local comprobada|Paquetes y caché probados. Para el estado remoto consultar [Actions](https://github.com/ivan7800/THE-LAST-ECLIPSE-404/actions) y el pie de Pages.|
+|11. Sesiones humanas|Pendiente|[Protocolo](PLAYTEST.md) y CSV sin participantes.|
+|12. Valoración|Provisional|La exploración ofrece más decisiones y tiene mejor orientación. El ritmo, el acabado artístico y la estabilidad en destino siguen abiertos. No se recomienda 9,5 ni GOLD.|
+
+---
+
+## Archivo de versiones anteriores
+
 # Matriz de aceptación · 0.6.0 beta 1
 |Área|Estado|Evidencia o trabajo pendiente|
 |---|---|---|

@@ -19,3 +19,9 @@ El navegador puede liberar el ratón con Esc. Pulsa Reanudar y haz clic en el li
 **Viaje**. M → Senda del bronce. Acércate al santuario H para habilitar destinos visitados. I alterna entre hechizos obtenidos mediante el botón Hechizo. Retorno requiere 28 de resistencia y suma 8 de corrupción al curar 30 PS. Opciones separa niebla baja y voces sintetizadas.
 
 En M, el nombre de la casa marca la siguiente pista. H recuerda el destino al explorar el sur. En Opciones, activa Girar arrastrando para mirar con el botón izquierdo mantenido. En ese modo, usa Z para el ataque ligero o la tecla que hayas asignado. El mando conserva su distribución fija.
+
+## Terrazas y guardia en 0.8
+
+Tras el veredicto, pulsa M y marca Terraza. Lee la inscripción con J. Una pulsación de H recuerda la pista y otra indica el gesto exacto. Usa E cerca del altar mientras miras en la dirección indicada, mantienes C para agacharte o V para cubrirte. En mando usa A, LT y LB respectivamente. Arriba en la cruceta pide ayuda. Puedes mirar con las flechas. El rumbo de la brújula crece de norte a este. Si giras de espaldas, mantente a menos de 2,55 m del altar.
+
+Cuando aparezca el aviso de ataque puedes salir del alcance, mantener la guardia con al menos diez puntos de resistencia o interrumpir con X de teclado. Las letras sobre los altares son siglas de mapa. Usa tu asignación de interacción. Las flechas de cámara, algunos textos de ayuda y los botones de mando son fijos.

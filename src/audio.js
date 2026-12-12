@@ -73,6 +73,10 @@ export function soundtrack(o) {
   function sound(id, pan = 0) {
     if (!ctx) return
     const def = {
+      call0: [104, 0.62, 0.34, 2],
+      call1: [610, 0.52, 0.28, 1],
+      call2: [392, 0.76, 0.21, 2],
+      call3: [147, 0.44, 0.38, 0],
       step: [92, 0.17, 0.27, 1],
       soil: [370, 0.19, 0.33, 1],
       blade: [1140, 0.28, 0.45, 1],

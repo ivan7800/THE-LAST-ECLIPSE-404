@@ -14,3 +14,7 @@ El viaje restablece los enemigos vivos y disipa efectos temporales. Las partidas
 ## Beta 0.7
 
 Las casas comparten la estructura de dos testimonios y una pregunta. El contenido nuevo no permite inferir la duración real. La caída de enemigos es una deformación procedural breve. Quedan pendientes esqueletos completos, mayor diversidad de encuentros, reflejos avanzados y comprobación exhaustiva de solapamientos. Hay bruma por capas y voces sintetizadas. La opción de arrastre deja el ataque ligero en teclado. Falta probar en GPU física, mando real, auriculares, altavoces y con participantes. La web sigue orientada a escritorio.
+
+## 0.8
+
+La ruta principal sigue siendo compacta. Los diez desvíos combinan tres símbolos recurrentes. La indicación de rumbo y algunos textos siguen dependiendo de los ajustes y teclas por defecto. Los gestos se prueban con entradas instrumentadas. Quedan por observar dificultad, pausas, encuentros prolongados y legibilidad a tamaños extremos. Aumenta la geometría de inicio de VI y IX. Falta comparar sesiones largas en Windows 11 y Linux Mint, con GPU identificada. Las capas de niebla y las animaciones por articulaciones conservan los límites de la beta.

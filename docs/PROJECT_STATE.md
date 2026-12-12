@@ -1,3 +1,11 @@
+# 0.8.0 beta 1 · Las terrazas del eclipse
+
+Base 75554a1 de main. Rama work/starways. La hoja de ruta sigue abierta. Consultar [matriz](ACCEPTANCE_MATRIX.md), [pruebas](QA_REPORT.md) y [mediciones](PERFORMANCE_REPORT.md). Priorizar sesiones sin guía, estabilidad en GPU, animación de personajes y variedad de las estaciones principales. Verificar el SHA desplegado en Actions antes de distribuir.
+
+---
+
+## Archivo de versiones anteriores
+
 # 0.4.0 beta · Registro
 0. Auditados ZIP FOUNDATION 0.1.0, instrucciones y diez referencias. Test Node original correcto. Un único mapa de rayos, tres puntos, una ranura y caché que borraba otras cachés del origen. No hay altura, salas superpuestas ni modelos. GitHub get_repo devuelve 404.
 1. Biblia y cronología fijadas. Conservar movimiento por ejes, objetivos por proximidad, pausa al perder foco, recorrido cuervo-bronce-umbral y diario. Migrar representación y datos a Three.js. No modificar la ranura eclipse-save anterior. Criterio esencial para esta beta: atravesar los diez capítulos, salvar y alcanzar cinco epílogos sin red.

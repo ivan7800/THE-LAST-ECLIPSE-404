@@ -22,16 +22,22 @@ export function director() {
     count = 0,
     pace = 0,
     last = -1
-  return (s, dt, moving, danger) => {
+  return (s, dt, moving, danger, sprint = false) => {
     if (danger || s.inside || !s.read || s.beat) {
       calm = 0
       return
     }
-    pace += (Number(!!moving) - pace) * Math.min(1, dt / 5)
+    pace += ((sprint ? 1.6 : Number(!!moving)) - pace) * Math.min(1, dt / 5)
     calm += dt
-    const gap = (count ? 47 : 19) + (s.i % 3) * 3 + pace * 6 + (s.hp < 45 ? 20 : 0) - s.ink * 0.08
+    const gap =
+      (count ? 47 : 19) +
+      (s.i % 3) * 3 +
+      pace * 6 +
+      (s.hp < 45 ? 20 : 0) +
+      (s.houses[s.i] === 4 ? 8 : 0) -
+      s.ink * 0.08
     if (count >= 3 || calm < gap) return
-    let kind = !s.haunts.includes(s.i) ? 0 : s.eye || s.ink >= 50 ? 1 : 2
+    let kind = !s.haunts.includes(s.i) ? 0 : s.eye || s.ink >= 50 || s.houses[s.i] === 5 ? 1 : 2
     if (last === kind) kind = kind === 1 ? 2 : 1
     if (!kind) s.haunts.push(s.i)
     last = kind
