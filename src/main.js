@@ -1,3 +1,5 @@
+import { director, available, echoes, unlockedSpells } from './echoes.js'
+import { travel, frontier } from './world.js'
 import { bells, vigils, ring } from './vigils.js'
 import {
   mapFor,
@@ -31,6 +33,8 @@ const defaults = {
   music: 56,
   air: 54,
   fx: 65,
+  voices: 60,
+  mist: 60,
   quality: 2,
   bright: 105,
   contrast: 112,
@@ -116,7 +120,7 @@ let s = null,
   priorT = 0,
   oldPad = [],
   axes = [0, 0, 0, 0],
-  quiet = 0,
+  direct = director(),
   fxTimer,
   lookDrag = false,
   ready = false
@@ -167,8 +171,14 @@ const spells = [
   'Pulso · +6 corrupción|Pulse · +6 corruption',
   'Velo · 12 s de sigilo|Veil · 12 s stealth',
   'Égida · 10 s de protección|Aegis · 10 s protection',
+  'Retorno · +30 PS, +8 corrupción|Recall · +30 HP, +8 corruption',
 ]
-const gear = ['Estoque de bronce|Bronze rapier', 'Daga de sal|Salt knife', 'Sable estelar|Star sabre']
+const gear = [
+  'Estoque de bronce|Bronze rapier',
+  'Daga de sal|Salt knife',
+  'Sable estelar|Star sabre',
+  'Vara del coro · ahuyenta|Choir staff · repels',
+]
 const names = {
   P: 'Carta|Letter',
   R: 'El cuervo|The raven',
@@ -268,7 +278,7 @@ function home() {
   page(
     'home',
     '',
-    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.5.0</span></footer>',
+    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.6.0</span></footer>',
     [
       btn('Nueva partida|New game', () =>
         store.read(0)
@@ -352,7 +362,7 @@ function begin(data) {
   tracking = ''
   elapsed = 0
   checkpoint = 0
-  quiet = 0
+  direct = director()
   act.h = 1.62
   act.attack = 0
   act.haunt = 0
@@ -485,6 +495,8 @@ const preferences = [
     ['blade', 'Arma visible|Show weapon'],
     ['music', 'Música|Music'],
     ['air', 'Ambiente|Ambience'],
+    ['voices', 'Voces y susurros|Voices and whispers'],
+    ['mist', 'Niebla baja|Ground mist'],
     ['fx', 'Efectos|Effects'],
     ['lang', 'Idioma|Language', ['ES', 'EN']],
   ],
@@ -693,6 +705,31 @@ function bestiary() {
     journal,
   )
 }
+function routes() {
+  const high = frontier(s)
+  page(
+    'routes',
+    'Senda del bronce|Bronze road',
+    '<p>' +
+      tr(
+        'Viaja junto a un santuario H. ✦ Hay un eco de Iria en el cuervo R. Busca memorias L en la región siguiente.|Travel beside a sanctuary H. ✦ Iria’s echo awaits at raven R. Seek memories L in the next region.',
+      ) +
+      '</p>',
+    [
+      ...region.map((r, i) =>
+        btn(
+          num(i) + ' · ' + (i > high ? '—' : tr(r[0])) + (i === s.i ? ' ◉' : available(s, i) ? ' ✦' : ''),
+          () => {
+            if (nearby()?.id === 'H' && !s.inside) begin(travel(s, i))
+          },
+          i === s.i || i > high || nearby()?.id !== 'H' || s.inside,
+        ),
+      ),
+      ret(mapPage),
+    ],
+    mapPage,
+  )
+}
 function mapPage() {
   let m = mapFor(s),
     id = tracking || goal(s),
@@ -729,6 +766,7 @@ function mapPage() {
         track(vigils[s.i][1][s.beat]),
       ),
     )
+  if (!s.inside) items.push(btn('Senda del bronce · H|Bronze road · H', routes))
   for (let k of 'HLTP') if (m.sites[k]) items.push(btn('◇ ' + name(k), () => track(k)))
   page('map', line(0), a, [...items, ret(resume)], resume, '↑ N　·　' + tr('Fijar destino|Track destination'))
 }
@@ -757,11 +795,12 @@ function bag() {
       btn(
         tr('Hechizo|Spell') + ' · ' + tr(spells[s.spell]),
         () => {
-          s.spell = (s.spell + 1) % (s.mem.length >= 4 ? 3 : s.mem.length >= 2 ? 2 : 1)
+          const choices = unlockedSpells(s)
+          s.spell = choices[(choices.indexOf(s.spell) + 1) % choices.length]
           save()
           bag()
         },
-        s.mem.length < 2,
+        unlockedSpells(s).length < 2,
       ),
       btn(
         tr('Beber bálsamo|Drink balm') + ' × ' + s.flask,
@@ -779,7 +818,7 @@ function bag() {
             save()
             bag()
           },
-          (i === 1 && !s.mem.length) || (i === 2 && s.seals.length < 2),
+          (i === 1 && !s.mem.length) || (i === 2 && s.seals.length < 2) || (i === 3 && !s.songs.length),
         ),
       ),
       ret(resume),
@@ -859,6 +898,25 @@ function interact() {
     return
   }
   if (id === 'R') {
+    if (i < frontier(s) && s.mem.includes(i + 1)) {
+      const first = available(s, i)
+      if (first) {
+        s.atlas.echoes.push(i)
+        addInk(-8)
+        save()
+        audio.sound('ghost')
+      }
+      return dialog(
+        'Los años prestados|Borrowed years',
+        tr(echoes[i]) +
+          '<br>✦ ' +
+          s.atlas.echoes.length +
+          '/9' +
+          (first
+            ? tr(' · −8 corrupción · Retorno en inventario| · −8 corruption · Recall in inventory')
+            : ''),
+      )
+    }
     s.read = true
     audio.sound('raven')
     save()
@@ -915,7 +973,7 @@ function interact() {
     const rest = () => {
       s.rest = true
       s.hp = s.st = 100
-      s.flask = 3
+      s.flask = Math.max(s.flask, 3)
       s.eye = false
       addInk(-18)
       options()
@@ -927,7 +985,12 @@ function interact() {
     dialog(
       name(id),
       'Descansar restablece la salud y tres bálsamos. Disipa 18 de corrupción.|Rest restores health and three balms. Clears 18 corruption.',
-      [btn('Descansar|Rest', rest), btn('Guardar|Save', () => slots(true)), ret(resume)],
+      [
+        btn('Descansar|Rest', rest),
+        btn('Guardar|Save', () => slots(true)),
+        btn('Senda del bronce|Bronze road', routes),
+        ret(resume),
+      ],
     )
     return
   }
@@ -979,7 +1042,7 @@ function interact() {
       (i % 2 === 0 && !s.seals.includes(i) ? '　' + name('T') : '')
     dialog(
       name(id),
-      tr('No podrás volver atrás.|There is no way back.') +
+      tr('Los santuarios te permiten regresar.|Sanctuaries allow you to return.') +
         (missed ? '<br>' + tr('Pendiente|Missing') + ' · ' + missed : ''),
       [btn('Cruzar|Cross', () => begin(next(s))), ret(resume)],
     )
@@ -1051,7 +1114,7 @@ function interact() {
     resume()
     if (i === 0 && id === 'A') {
       act.haunt = 4
-      quiet = 0
+      direct = director()
       audio.sound('ghost', -0.7)
       dialog(
         'La décima tumba|The tenth grave',
@@ -1119,6 +1182,11 @@ function finish(i) {
     ends[i][0],
     '<p>' +
       tr(ends[i][1]) +
+      (s.atlas.echoes.length === 9
+        ? tr(
+            '<br>En la cocina, Iria apaga de un soplo las nueve velas. Me ofrece el trozo de tarta con la flor de azúcar. Esta vez lo parto en dos.|<br>In the kitchen Iria blows out all nine candles. She offers me the slice with the sugar flower. This time I cut it in half.',
+          )
+        : '') +
       (s.songs.length === 10
         ? tr(
             '<br>Las diez vigilias responden. Los niños de Vhaldris cantan por primera vez sin que nadie les dicte la letra.|<br>Ten vigils answer. For the first time the children of Vhaldris sing words of their own.',
@@ -1184,6 +1252,14 @@ function enemy(dt, sprint, crouch) {
     s.seen.push(s.i)
     notice(tr(foes[s.i]) + ' · ' + tr(styles[b.style]), 3500)
   }
+  if (s.i === 4 && hears && !sees && b.alert <= 0 && b.lure <= 0) {
+    b.bait = { x: s.x, y: s.y }
+    b.lure = 3
+  }
+  if (s.i === 9 && s.eye && sees) {
+    b.alert = 4
+    b.last = { x: s.x, y: s.y }
+  }
   b.timer -= dt
   b.lure -= dt
   b.fear -= dt
@@ -1219,6 +1295,7 @@ function enemy(dt, sprint, crouch) {
       let a = mapFor(s).sites.H
       s.x = s.rest ? a.x : 0
       s.y = s.rest ? a.y - 1.42 : 0
+      if (!clear(s, s.x, s.y)) s.x = s.y = 0
       s.hp = 85
       s.flask = 2
       addInk(6)
@@ -1233,7 +1310,15 @@ function enemy(dt, sprint, crouch) {
   }
   let dest = b.lure > 0 ? b.bait : b.alert > 0 ? b.last : b.home
   if (b.alert <= 0 && b.style === 1) dest = { x: b.home.x + Math.sin(s.time) * 1.78, y: b.home.y }
-  if (!sight(s, b, dest)) dest = path(s, b, dest)[0]
+  if (!sight(s, b, dest)) {
+    const key = [s.open, s.stage, ...[b.x, b.y, dest.x, dest.y].map((v) => Math.round(v / 5))].join(':')
+    if (b.route !== key || s.time >= b.until) {
+      b.route = key
+      b.until = s.time + 0.45
+      b.node = path(s, b, dest)[0]
+    }
+    dest = b.node || b.home
+  }
   let a = Math.atan2(dest.x - b.x, dest.y - b.y),
     v =
       dt * (b.alert > 0 ? (s.i === 3 && d > 3 ? 3.5 : s.i === 6 ? 2.9 : 1.82) : 1.04) * (b.fear > 0 ? -1 : 1)
@@ -1256,7 +1341,10 @@ function strike(type) {
   if (type === 'spell' && s.spell !== 0) {
     if (s.st < 28) return notice('Falta resistencia|Low stamina')
     if (s.spell === 1) veil = 12
-    else ward = 10
+    else if (s.spell === 3) {
+      if (s.hp >= 100) return notice('Salud completa|Full health')
+      s.hp = Math.min(100, s.hp + 30)
+    } else ward = 10
     s.st -= 28
     combat = 1
     addInk(8)
@@ -1267,7 +1355,7 @@ function strike(type) {
   }
   let spell = type === 'spell',
     heavy = type === 'heavy',
-    cost = spell ? 14 : (heavy ? 31 : 16) - [0, 5, -2][s.weapon]
+    cost = spell ? 14 : (heavy ? 31 : 16) - [0, 5, -2, -4][s.weapon]
   if (s.st < cost) return
   s.st -= cost
   combat = heavy ? 0.84 : spell ? 1.08 : 0.46
@@ -1278,10 +1366,11 @@ function strike(type) {
   let d = dist(s, mob),
     a = Math.atan2(mob.x - s.x, mob.y - s.y) - s.a
   if (sight(s, s, mob) && d < (spell ? 8 : heavy ? 3.3 : 2.65) && (spell || Math.cos(a) > 0.39)) {
-    mob.hp -= spell ? 22 : (heavy ? 44 : 23) + [0, -4, 9][s.weapon] + s.seals.length
+    mob.hp -= spell ? 22 : (heavy ? 44 : 23) + [0, -4, 9, -12][s.weapon] + s.seals.length
     mob.alert = 3
     mob.last = { x: s.x, y: s.y }
-    if (spell) mob.fear = 2.7
+    if (spell || s.weapon === 3) mob.fear = spell ? 2.7 : 1.75
+    mob.hit = 0.32
     audio.sound('hurt')
     notice(tr(foes[s.i]) + '　' + Math.max(0, mob.hp), 800)
     if (mob.hp <= 0) {
@@ -1330,9 +1419,10 @@ function update(dt) {
   s.time += dt
   elapsed += dt
   checkpoint += dt
-  quiet += dt
+
   combat -= dt
   trigger -= dt
+  if (mob) mob.hit = Math.max(0, (mob.hit || 0) - dt)
   act.attack = Math.max(0, act.attack - dt * 3)
   act.haunt = Math.max(0, act.haunt - dt)
   const down = (k) => key.has(bind[k]),
@@ -1368,19 +1458,22 @@ function update(dt) {
     save()
     checkpoint = 0
   }
-  if (
-    quiet > 14 + (s.i % 3) * 3 &&
-    !s.inside &&
-    s.read &&
-    !s.open &&
-    !s.haunts.includes(s.i) &&
-    !(mob?.alert > 0)
-  ) {
-    s.haunts.push(s.i)
-    act.haunt = 3.6
-    quiet = 0
-    audio.sound(s.i === 1 ? 'low' : 'ghost', s.i % 2 ? 0.9 : -0.9)
-    if (o.subs) notice(tr(omens[s.i]), 4000)
+  const event = direct(s, dt, moving, mob?.alert > 0 || combat > 0 || act.haunt > 0 || nearby()?.id === 'H')
+  if (event) {
+    const { kind, pan } = event
+    act.haunt = kind === 2 ? 0 : kind === 1 ? 5 : 3.6
+    audio.sound(kind === 2 ? 'raven' : kind === 1 ? 'ghost' : s.i === 1 ? 'low' : 'ghost', pan)
+    if (o.subs)
+      notice(
+        kind === 0
+          ? omens[s.i]
+          : kind === 1
+            ? 'Una sombra imita tu respiración.|A shadow copies your breathing.'
+            : available(s, s.i)
+              ? 'Iria llama desde el cuervo.|Iria calls from the raven.'
+              : 'El cuervo grazna junto a una puerta.|A raven calls by a door.',
+        4000,
+      )
   }
 }
 const omens = [
@@ -1493,6 +1586,19 @@ canvas.addEventListener('mousedown', (e) => {
 document.addEventListener('mouseup', () => {
   lookDrag = false
   key.delete('Mouse2')
+})
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault()
+  if (active) {
+    save()
+    pause()
+  }
+  notice('Contexto gráfico perdido|Graphics context lost')
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  view?.invalidate()
+  lastHUD = ''
+  notice('Gráficos recuperados|Graphics restored')
 })
 canvas.oncontextmenu = (e) => e.preventDefault()
 document.addEventListener('mousemove', (e) => {

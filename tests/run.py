@@ -29,3 +29,4 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as profile:
  print('outcomes',outcomes)
  assert len(set(x[1] for x in outcomes))==5 and all(x[0]=='end' for x in outcomes)
  assert not errors,errors
+ assert t.evaluate('qa.returns()')==[1,1,[0],85];print('return, echo, recall, staff, stealth and death OK');assert not errors,errors

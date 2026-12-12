@@ -11,3 +11,5 @@
 |Motor|Three.js 0.187.0, licencia MIT. Los avisos completos están en THIRD_PARTY_NOTICES.md y en dist.|
 
 Las referencias visuales y los nombres de otras obras sirvieron para delimitar el tono. La entrega excluye los archivos webp de consulta y el prototipo previo. El proceso de compilación usa esbuild 0.28.2, licencia MIT, como herramienta de desarrollo. Las licencias de dependencias se conservan en su distribución de npm.
+
+Beta 0.6. Los textos bilingües de Iria, rosetones, niebla por capas y articulaciones se crean en el proyecto con el código y las primitivas existentes. Sin nuevos recursos externos.

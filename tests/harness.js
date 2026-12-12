@@ -140,3 +140,50 @@ window.qa.otherEndings = function () {
   }
   return out
 }
+window.qa.returns = function () {
+  this.setup()
+  this.story()
+  this.exit()
+  this.pilot('R')
+  this.pilot('L')
+  this.pilot('D')
+  const go = (dest) => {
+    walk(s, 'H')
+    mapPage()
+    const road = buttons().find((b) => b.textContent.includes('Senda'))
+    road.click()
+    sheet.querySelectorAll('button')[dest].click()
+    if (!active || s.i !== dest || !validate(s)) throw Error('Travel failed ' + dest)
+  }
+  go(0)
+  this.pilot('R')
+  if (s.atlas.echoes.length !== 1) throw Error('echo')
+  s.hp = 44
+  s.spell = 3
+  strike('spell')
+  if (s.hp !== 74) throw Error('recall')
+  this.vigil()
+  s.weapon = 3
+  save()
+  begin(store.read(0))
+  go(1)
+  if (s.stage !== 1 || s.votes.length !== 1 || s.weapon !== 3 || s.spell !== 3) throw Error('resume')
+  o.difficulty = 1
+  walk(s, 'C')
+  mob.x = s.x
+  mob.y = s.y + 1
+  s.a = 0
+  strike('hit')
+  if (!(mob.fear > 0)) throw Error('staff')
+  mob.alert = 3
+  veil = 1
+  enemy(0.01, false, true)
+  if (mob.alert !== 0) throw Error('veil')
+  veil = 0
+  s.hp = 1
+  mob.fear = 0
+  mob.timer = 0
+  enemy(0.01, false, false)
+  if (s.hp !== 85 || !validate(s)) throw Error('death')
+  return [s.i, s.stage, s.atlas.echoes, s.hp]
+}

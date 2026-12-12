@@ -1,3 +1,4 @@
+import { unlockedSpells } from './echoes.js'
 import { vigils } from './vigils.js'
 // North is positive y. Renderer uses (x, height, -y).
 export const U = 5,
@@ -80,6 +81,7 @@ export const height = (y) => clamp((y - 42.5) * 0.4, 0, 2)
 export function fresh() {
   return {
     v: 3,
+    atlas: { version: 1, rooms: {}, echoes: [] },
     songs: [],
     beat: 0,
     i: 0,
@@ -112,25 +114,47 @@ export function fresh() {
   }
 }
 export const set = (s) => [...new Set(s)]
-export function next(s) {
+const fields = ['read', 'open', 'stage', 'dials', 'rest', 'beat']
+function snapshot(s) {
+  return Object.fromEntries(fields.map((k) => [k, k === 'dials' ? [...s.dials] : s[k]]))
+}
+function restored(i) {
+  return {
+    open: true,
+    read: true,
+    stage: orders[i]?.length || 0,
+    rest: false,
+    beat: 0,
+    dials: i === 2 ? [2, 1, 3] : [4, 7, 8].includes(i) ? [1, 1, 1] : [0, 0, 0],
+  }
+}
+export const frontier = (s) => Math.max(s.i, ...Object.keys(s.atlas.rooms).map(Number))
+export function travel(s, i) {
+  if (s.inside || !Number.isInteger(i) || i < 0 || i > frontier(s) || i === s.i) return null
+  return changeRegion(s, i, s.atlas.rooms[i] || restored(i))
+}
+function changeRegion(s, i, local) {
+  const rooms = { ...s.atlas.rooms, [s.i]: snapshot(s) }
+  delete rooms[i]
   return {
     ...s,
-    i: s.i + 1,
-    beat: 0,
+    ...snapshot(local),
+    atlas: { ...s.atlas, rooms },
+    i,
     x: 0,
     y: 0,
     a: 0,
     pitch: 0,
     inside: false,
-    read: false,
-    open: false,
-    stage: 0,
-    dials: [0, 0, 0],
-    rest: false,
     eye: false,
-    flask: Math.max(s.flask, 2),
-    hp: Math.max(65, s.hp),
   }
+}
+export function next(s) {
+  if (s.i >= 9 || s.votes.length <= s.i) return null
+  return (
+    travel(s, s.i + 1) ||
+    changeRegion({ ...s, flask: Math.max(s.flask, 2), hp: Math.max(65, s.hp) }, s.i + 1, fresh())
+  )
 }
 export function clear(s, x, y, body = true) {
   const m = mapFor(s)
@@ -270,19 +294,59 @@ export function validate(s) {
     s.songs = []
     s.beat = 0
   }
+  if (s?.v === 3 && !('atlas' in s)) s.atlas = fresh().atlas
   if (!s || s.v !== 3 || Object.keys(s).sort().join() !== Object.keys(fresh()).sort().join()) return false
+  const atlas = s.atlas
+  if (
+    atlas?.version !== 1 ||
+    !atlas.rooms ||
+    typeof atlas.rooms !== 'object' ||
+    Array.isArray(atlas.rooms) ||
+    !Array.isArray(atlas.echoes) ||
+    Object.keys(atlas).length !== 3
+  )
+    return false
+  let keys = Object.keys(atlas.rooms)
+  if (keys.some((k) => !/^\d$/.test(k) || +k === s.i) || !Number.isInteger(s.i)) return false
+  const high = frontier(s)
+  if (
+    atlas.echoes.length > 9 ||
+    set(atlas.echoes).length !== atlas.echoes.length ||
+    atlas.echoes.some(
+      (i) => !Number.isInteger(i) || i < 0 || i >= high || !Array.isArray(s.mem) || !s.mem.includes(i + 1),
+    )
+  )
+    return false
+  if (s.i < high && !s.open) return false
+  for (const k of keys) {
+    const room = atlas.rooms[k]
+    if (
+      !room ||
+      Object.keys(room).sort().join() !== [...fields].sort().join() ||
+      (+k < high && !room.open) ||
+      !validateLocal({ ...room, i: +k, inside: false }, s.songs)
+    )
+      return false
+  }
   const int = (x, n) => Number.isInteger(x) && x >= 0 && x <= n
   if (
     !int(s.i, 9) ||
     !Array.isArray(s.songs) ||
     s.songs.length > 10 ||
     new Set(s.songs).size !== s.songs.length ||
-    s.songs.some((x) => !int(x, s.i)) ||
+    s.songs.some((x) => !int(x, high)) ||
     !int(s.beat, vigils[s.i][1].length - 1) ||
     (s.beat && (!s.open || s.songs.includes(s.i)))
   )
     return false
-  if (!int(s.i, 9) || !int(s.stage, 4) || !int(s.weapon, 2) || !int(s.flask, 5)) return false
+  if (
+    !int(s.i, 9) ||
+    !int(s.stage, 4) ||
+    !int(s.weapon, 3) ||
+    (s.weapon === 3 && !s.songs.length) ||
+    !int(s.flask, 5)
+  )
+    return false
   for (const k of ['eye', 'inside', 'read', 'open', 'rest']) if (typeof s[k] !== 'boolean') return false
   for (let k of ['hp', 'ink', 'st', 'time', 'a', 'pitch', 'x', 'y'])
     if (!Number.isFinite(s[k]) || Math.abs(s[k]) > 1e8) return false
@@ -302,12 +366,12 @@ export function validate(s) {
     if (
       !Array.isArray(a) ||
       a.length > 10 ||
-      !a.every((x) => int(x, k === 'votes' ? 1 : k === 'dials' ? 3 : k === 'debts' ? 2 : s.i))
+      !a.every((x) => int(x, k === 'votes' ? 1 : k === 'dials' ? 3 : k === 'debts' ? 2 : high))
     )
       return false
     if (!['votes', 'dials', 'debts'].includes(k) && set(a).length !== a.length) return false
   }
-  if (!int(s.spell, s.mem.length >= 4 ? 2 : s.mem.length >= 2 ? 1 : 0)) return false
+  if (!unlockedSpells(s).includes(s.spell)) return false
   if (
     s.debts.length !== 5 ||
     s.debts.some((d, i) => d && (!s.letters.includes(2 * i) || !s.letters.includes(2 * i + 1)))
@@ -316,10 +380,28 @@ export function validate(s) {
   if (
     s.seals.some((i) => i % 2) ||
     s.dials.length !== 3 ||
-    s.votes.length < s.i ||
-    s.votes.length > s.i + Number(s.open && s.i < 9)
+    s.votes.length < high ||
+    s.votes.length > high + Number((s.i === high ? s : s.atlas.rooms[high]).open && high < 9)
   )
     return false
+  return validateLocal(s, s.songs) && clear(s, s.x, s.y) && !!goal(s)
+}
+function validateLocal(s, songs) {
+  if (
+    !Array.isArray(songs) ||
+    !Array.isArray(s.dials) ||
+    s.dials.length !== 3 ||
+    s.dials.some((x) => !Number.isInteger(x) || x < 0 || x > 3) ||
+    !Number.isInteger(s.stage) ||
+    s.stage < 0 ||
+    s.stage > (orders[s.i]?.length || 0) ||
+    !Number.isInteger(s.beat) ||
+    s.beat < 0 ||
+    s.beat >= vigils[s.i][1].length ||
+    (s.beat && (!s.open || songs.includes(s.i)))
+  )
+    return false
+  if (['read', 'open', 'rest'].some((k) => typeof s[k] !== 'boolean')) return false
   if ((s.open && !s.read) || s.inside !== (s.i === 6 && s.stage > 0 && s.stage < 4)) return false
   if (orders[s.i] && s.open !== (s.stage === orders[s.i].length)) return false
   if (s.i === 7 && s.open && !s.dials.every(Boolean)) return false
@@ -329,7 +411,7 @@ export function validate(s) {
     (s.dials.some((x) => x > 1) || (s.i !== 7 && s.open !== s.dials.every(Boolean)))
   )
     return false
-  return clear(s, s.x, s.y) && !!goal(s)
+  return true
 }
 export function vault(storage) {
   const key = (i) => 'tle404-v3-' + i

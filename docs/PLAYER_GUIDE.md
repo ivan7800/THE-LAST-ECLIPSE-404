@@ -31,3 +31,9 @@ El amanecer requiere compartir cuatro voces o menos. La noche exige al menos cua
 En cada región se abren alas laterales al norte tras el acertijo principal. Antes de decidir el final o cruzar el umbral, pulsa M y selecciona la vigilia. Toca las campanas con E siguiendo el orden de J o H. Luna tiene una marca, Espina dos y Corona tres. Se puede tocar dos veces la misma campana. Si fallas, la secuencia vuelve a su primera nota. No pierdes vida. Cada primera resolución concede un bálsamo hasta el límite de cinco y resta hasta diez puntos de corrupción. Esto puede afectar al final del mundo sin nombre. Se conserva el compás de la secuencia al guardar. Las diez juntas añaden una coda a cualquiera de los cinco finales.
 
 En la galería mantén a la criatura a la vista para detenerla. En el océano el Ojo devuelve al ahogado a su origen. En la frontera evita los espacios largos ante la carga. En el firmamento una corrupción superior a 50 vuelve al vigía más persistente.
+
+## Los años prestados · beta 0.6.0
+
+Juega en [GitHub Pages](https://ivan7800.github.io/THE-LAST-ECLIPSE-404/). En un santuario marcado H, pulsa E y elige **Senda del bronce**. También puedes abrirla en M. Fuera del santuario puedes consultar destinos y marcar H para llegar. El viaje te deja en la entrada de la región y conserva decisiones, memorias, rejas y campanas.
+
+Recoge una memoria L y vuelve al cuervo R de la región anterior. Una estrella señala los ecos pendientes. Cada uno de los nueve fragmentos de Iria disipa ocho puntos de corrupción una sola vez. El primero desbloquea Retorno en I y el conjunto añade una escena escrita al final. La primera vigilia completa desbloquea la Vara del coro.

@@ -15,3 +15,5 @@
 En PlayStation con asignación estándar, A corresponde a cruz, B a círculo, X a cuadrado e Y a triángulo. No hay comprobación física de esta equivalencia. La reasignación admite teclas. Pulsa una acción y después la nueva tecla. Una tecla ocupada intercambia funciones. Esc cancela la asignación. Los ejes verticales de ratón y mando comparten inversión. La sensibilidad es independiente.
 
 El navegador puede liberar el ratón con Esc. Pulsa Reanudar y haz clic en el lienzo si hace falta. En un visor que impida capturarlo, arrastra o usa flechas. El audio requiere una interacción inicial. Algunos navegadores requieren un clic o tecla incluso si se usa mando.
+
+**Viaje**. M → Senda del bronce. Acércate al santuario H para habilitar destinos visitados. I alterna entre hechizos obtenidos mediante el botón Hechizo. Retorno requiere 28 de resistencia y suma 8 de corrupción al curar 30 PS. Opciones separa niebla baja y voces sintetizadas.
