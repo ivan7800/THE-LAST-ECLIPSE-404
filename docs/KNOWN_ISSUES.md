@@ -5,4 +5,8 @@
 - Las amenazas usan cuatro patrones base. Una criatura puede demorarse junto a un pedestal. Al recargar se reinician los enemigos vivos y los efectos mágicos transitorios. Los guardianes de cerradura tienen resolución narrativa. Las decisiones cambian estados y epílogos, con escasas transformaciones físicas persistentes.
 - El mapa mide la distancia al destino en línea recta. La ruta del Ojo es una guía entre celdas y no evita todos los objetos decorativos. En los cruces rodea los altares.
 - El modo exploración suspende la agresión. El brillo, el contraste y la reducción visual no sustituyen una evaluación de accesibilidad. La asignación de mando es fija. El modo archivo puede limitar guardado, captura de ratón o audio. Se recomienda servidor local para uso habitual.
-- La medición en SwiftShader es insuficiente para juego fluido. La aceleración gráfica real, navegadores alternativos, instalación PWA del sistema, mandos físicos y plataformas de escritorio siguen sin validar. No hay binarios de escritorio ni versión pública.
+- La medición en SwiftShader es insuficiente para juego fluido. La aceleración gráfica real, navegadores alternativos, instalación PWA del sistema, mandos físicos y plataformas de escritorio siguen sin validar. No hay binarios de escritorio .
+
+## Revisión 0.6
+
+El viaje restablece los enemigos vivos y disipa efectos temporales. Las partidas anteriores no conservaban notas incompletas fuera de la región activa. La bruma usa capas transparentes. Los brazos usan pivotes de hombro y codo. Faltan animaciones completas, reflejos avanzados, mayor variedad de interiores y enemigos y sesiones físicas. Los perfiles bajos ocultan algunas figuras lejanas. Las capturas históricas en art pueden corresponder a otras versiones.

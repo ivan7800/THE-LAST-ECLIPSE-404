@@ -1,9 +1,15 @@
 # THE LAST ECLIPSE — 404
-## The Gods Beyond the Sun · 0.5.0 beta 1
+## The Gods Beyond the Sun · 0.6.0 beta 1
 
 Aventura gótica en primera persona para un jugador. A los 317 años del último amanecer, un cuervo deja un anillo en la ventana de Aldren Voss. Nueve cuerpos llevan la misma inscripción. Tu tarea es averiguar qué mantienen cerrado.
 
 ![Menú del juego](art/menu.jpg)
+
+## Los años prestados · beta 0.6.0
+
+Juega en [GitHub Pages](https://ivan7800.github.io/THE-LAST-ECLIPSE-404/). En un santuario marcado H, pulsa E y elige **Senda del bronce**. También puedes abrirla en M. Fuera del santuario puedes consultar destinos y marcar H para llegar. El viaje te deja en la entrada de la región y conserva decisiones, memorias, rejas y campanas.
+
+Recoge una memoria L y vuelve al cuervo R de la región anterior. Una estrella señala los ecos pendientes. Cada uno de los nueve fragmentos de Iria disipa ocho puntos de corrupción una sola vez. El primero desbloquea Retorno en I y el conjunto añade una escena escrita al final. La primera vigilia completa desbloquea la Vara del coro.
 
 ## Las diez vigilias
 
@@ -60,7 +66,7 @@ La variable CHROME admite la ruta a un Chromium de pruebas. Los scripts de prueb
 
 ## Desarrollo desde GitHub
 
-La rama main de ivan7800/THE-LAST-ECLIPSE-404 es la base de desarrollo. Crea una rama para cada cambio y verifica la compilación antes de fusionar. Abre index.html desde un servidor HTTP en la raíz o ejecuta npm run build para generar dist y el HTML portátil. Para sincronizar la versión de la raíz, copia eclipse.js y sw.js desde dist después de cada compilación.
+La rama main de ivan7800/THE-LAST-ECLIPSE-404 es la base de desarrollo. Crea una rama para cada cambio y verifica la compilación antes de fusionar. Abre index.html desde un servidor HTTP en la raíz o ejecuta npm run build para generar dist y el HTML portátil. El proceso sincroniza eclipse.js y sw.js de la raíz.
 
 En Settings → Pages → Build and deployment selecciona GitHub Actions. En Actions → Eclipse · QA and Pages ejecuta el flujo en main si es necesario. Deben completarse verify y deploy. La URL resultante debe presentar el menú, cargar MP3, conectar el service worker bajo la ruta del repositorio y permitir una partida nueva. Dist y el HTML portátil se regeneran en el flujo. Para cambios posteriores usa una rama, pull request y comprobaciones antes de fusionar. Nunca subas el ZIP como única página.
 

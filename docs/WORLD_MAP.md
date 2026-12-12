@@ -16,3 +16,5 @@ Cada par indica este y norte en metros desde la entrada. Un valor negativo de es
 |El Trono del Dios sin Rostro|0, 5|-15, 20|15, 20|0, 35|0, 15|-10, 35|10, 35|—|
 
 R es el testimonio de entrada. A, C y D son las estaciones del enigma. H es el santuario, L la memoria, P la carta y T el testigo. Los pasos G están en (0, 45). El encuentro B ocupa (0, 55). El umbral X está en (0, 65). La última región termina en B. La galería intercambia su planta al cruzar el cuadro y requiere volver por el mismo punto.
+
+La senda del bronce conecta los diez puntos H a medida que se visitan las regiones. Se desembarca en (0, 0). En el interior del cuadro hay que salir por A antes de viajar. X permite avanzar otra vez sin duplicar decisiones.

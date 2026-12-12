@@ -36,3 +36,4 @@ self.onfetch=e=>{
 }`,
 )
 console.log('Web ready:', files.length, 'resources')
+for (const f of ['sw.js', 'eclipse.js']) copy(dest + f, f)

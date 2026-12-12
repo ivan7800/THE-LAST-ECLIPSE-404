@@ -18,3 +18,6 @@
 Parte de bdf6c0c. Añade diez alas de campanas, treinta puntos interactivos, melodías con recompensa única, progreso en guardado v3 y coda colectiva. El enigma y las pistas usan señales visuales y sonido. Incluye luz de destino, sombras direccionales en Alto y Ultra, animación de respiración, cambios de conducta de cuatro criaturas, reutilización de rutas por celda y de matrices visibles para cámaras inmóviles. El portátil se conserva en la raíz y el juego web sigue usando index.html.
 
 No se han cerrado las doce fases. Faltan duración y densidad de interiores, retorno entre regiones, diversidad de enemigos y equipo, animación esquelética, dirección de terror adaptativa, volumetría, reflejos, mezcla final, hardware físico y validación pública de Pages. El siguiente paso técnico es medir en GPU con trayectos repetibles y mejorar la lectura de las capillas desde la escalinata.
+
+## Beta 0.6.0
+Base 7ae7d85, siete pruebas iniciales correctas. Se corrige el aviso de viaje irreversible, se añade atlas y se automatiza la sincronización de la raíz. Ver QA_REPORT, PERFORMANCE_REPORT y ACCEPTANCE_MATRIX. La publicación se comprueba por la coincidencia del JavaScript servido con el compilado.

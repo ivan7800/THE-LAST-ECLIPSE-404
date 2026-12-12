@@ -19,6 +19,7 @@ export function renderer(canvas) {
     q: new T.PlaneGeometry(),
   }
   let shade,
+    mist,
     phantom,
     scene,
     vis = [],
@@ -829,8 +830,15 @@ export function renderer(canvas) {
       }
       for (let s of [-1, 1]) {
         orb(brass, s * 0.435, 1.78, 0, 0.47, 0.29, 0.54)
-        part('l', c, s * 0.62, 1.38, 0.05, 0.32, 1.01, 0.36, s * 0.4)
-        orb(bone, s * 0.81, 0.98, 0.15, 0.19, 0.32, 0.23)
+        const shoulder = (root = group(s * 0.435, 1.78, 0, g))
+        part('l', c, 0, -0.26, 0, 0.32, 0.6, 0.36)
+        const elbow = (root = group(0, -0.52, 0, shoulder))
+        part('l', colors[4], 0, -0.19, 0, 0.22, 0.46, 0.24)
+        orb(bone, 0, -0.46, 0.03, 0.19, 0.32, 0.23)
+        for (let finger = -1; finger <= 1; finger++)
+          part('p', bone, finger * 0.06, -0.66, 0.08, 0.05, 0.27, 0.055, Math.PI, -0.3)
+        ;(g.userData.arms ??= []).push({ shoulder, elbow, side: s })
+        root = g
         lit('s', hostile ? 0xff4433 : accent, s * 0.119, 2.077, 0.329, 0.094, 0.049, 0.079)
         if (i === 7 || i === 5) skull(s * 0.68, 2.43, 0.04, 0.47)
         if (i === 0 || i === 3 || i === 8) part('p', brass, s * 0.31, 2.42, 0, 0.23, 0.78, 0.22, -s * 0.43)
@@ -933,6 +941,31 @@ export function renderer(canvas) {
     vis = []
     root = world = group()
     landscape()
+    // Rose window above the portcullis. Keep the floor and stair clear.
+    arch(0, 1, -45, 5.5, 7.2)
+    for (const side of [-1, 1]) {
+      spire(side * 3.35, 1, -45, 9 + (idx % 4), 1.05, colors[3])
+      for (let j = 0; j < 3; j++)
+        rock(colors[3], side * (3.45 + j * 0.45), 4 - j * 0.63, -45, 0.65, 6 - j * 1.25, 1.45)
+    }
+    const petals = 6 + idx
+    for (let n = 0; n < petals; n++) {
+      let a = (n * Math.PI * 2) / petals
+      lit(
+        'd',
+        n % 2 ? colors[4] : accent,
+        Math.sin(a) * 1.12,
+        9.75 + Math.cos(a) * 1.12,
+        -44.85,
+        3.8 / petals,
+        1.7,
+        0.19,
+        -a,
+      )
+    }
+    for (let size of [1.05, 3.94, 4.27]) part('o', brass, 0, 9.75, -45, size)
+    lit('s', accent, 0, 9.75, -45, 0.71)
+
     for (let t of Object.values(m.sites)) shrine(t)
     for (let { k, mat, items } of batches.values()) {
       let a = new T.InstancedMesh(geo[k], mat, items.length)
@@ -992,9 +1025,16 @@ export function renderer(canvas) {
       new T.PointsMaterial({ color: accent, size: 0.055, transparent: true, opacity: 0.8 }),
     )
     scene.add(dust)
+    mist = group()
+    const fogMat = new T.SpriteMaterial({ map: halo, color: colors[1], transparent: true, depthWrite: false })
+    for (let j = 0; j < 14; j++) {
+      const veil = new T.Sprite(fogMat)
+      veil.position.set(0, 0.27 + height(j * 5), -j * 5)
+      veil.scale.set(14, 1.9 + (j % 3) * 0.51, 1)
+      mist.add(veil)
+    }
   }
   let lastSize = '',
-    lastView = '',
     lastT = 0
   function frame(s, t, o, mob, target, track, action) {
     if (m !== mapFor(s)) {
@@ -1011,8 +1051,14 @@ export function renderer(canvas) {
       lastCull = ''
     }
     if (quality >= 3) {
-      sun.position.set(s.x + 12, 27, -s.y - 16)
-      sun.target.position.set(s.x, 0, -s.y)
+      // Only the static batches cast shadows. Snap the shadow camera to a texel-aligned grid.
+      const x = Math.round(s.x / 2.75) * 2.75,
+        z = -Math.round(s.y / 2.75) * 2.75
+      sun.shadow.autoUpdate = false
+      if (sun.target.position.x !== x || sun.target.position.z !== z || !lastCull)
+        sun.shadow.needsUpdate = true
+      sun.position.set(x + 12, 27, z - 16)
+      sun.target.position.set(x, 0, z)
     }
     lantern.position.set(target.x, height(target.y) + 2.55, -target.y + 1)
     lantern.intensity = (o.markers ? 13 : 0) * (1 + 0.12 * Math.sin(t * 3))
@@ -1049,10 +1095,19 @@ export function renderer(canvas) {
     shutter.visible = idx === 1 && s.stage === 1
     dust.position.set(Math.sin(t * 0.32) * 1.23, 1.7 * Math.sin(t * 0.45), 0)
     dust.visible = o.effects > 10
+    dust.geometry.setDrawRange(0, [60, 125, 225, 370, 500][quality])
+    mist.visible = quality > 0 && o.mist > 0 && o.effects > 0
+    if (mist.visible) {
+      mist.children[0].material.opacity = ((0.21 * o.mist * o.effects) / 10000) * (s.eye ? 0.25 : 1)
+      mist.children.forEach((v, j) => {
+        v.visible = Math.abs(v.position.z + s.y) < quality * 7 + 6
+        v.position.x = 5 * Math.sin(j * 4 + (o.still ? 0 : t * 0.13))
+      })
+    }
     boss.position.set(0, 2.13 + 0.14 * Math.sin(t * 1.9), -55)
     boss.rotation.y = Math.atan2(s.x, 55 - s.y)
-    boss.visible = s.votes.length <= s.i
-    enemy.visible = !!mob && (!mob.hidden || s.eye)
+    boss.visible = s.votes.length <= s.i && !s.inside && (quality > 1 || s.y > 22)
+    enemy.visible = !!mob && (!mob.hidden || s.eye) && (quality > 1 || dist(s, mob) < (quality ? 28 : 20))
     if (mob) {
       enemy.position.set(mob.x, height(mob.y) + 0.11 + 0.095 * Math.sin(t * 4), -mob.y)
       enemy.rotation.y = Math.atan2(s.x - mob.x, mob.y - s.y)
@@ -1115,10 +1170,27 @@ export function renderer(canvas) {
       -0.54,
     )
     hand.rotation.set(-0.71 - action.attack * 1.25, 0, action.block ? 1.36 : -0.27 + action.attack * 1.32)
-    hand.scale.y = [1, 0.72, 1.17][s.weapon]
+    hand.scale.y = [1, 0.72, 1.17, 1.45][s.weapon]
     if (mob) {
       enemy.rotation.z = 0.065 * Math.sin(t * (2 + idx * 0.3))
       enemy.scale.y = 1 + 0.06 * Math.sin(t * 2.7 + idx)
+    }
+    for (const g of [enemy, boss]) {
+      if (!g.visible || !g.userData.arms) continue
+      const attacking = g === enemy && mob.timer > 0.78
+      const reach = attacking ? Math.sin((1.48 - mob.timer) * 4.48) : 0
+      const recoil = g === enemy ? (mob.hit || 0) * 2 : 0
+      const stride = g === enemy && mob.alert > 0 ? 0.46 : 0.09
+      for (const { shoulder, elbow, side } of g.userData.arms) {
+        shoulder.rotation.z = side * (0.35 + recoil)
+        shoulder.rotation.x = T.MathUtils.damp(
+          shoulder.rotation.x,
+          side * stride * Math.sin(t * (stride > 0.1 ? 6 : 1.75)) - reach * 1.36 + recoil,
+          16,
+          dt,
+        )
+        elbow.rotation.x = -0.57 + 0.22 * Math.sin(t * 2 + side) + reach * 0.38
+      }
     }
     boss.rotation.z = 0.024 * Math.sin(t + idx)
     boss.scale.y = 1.88 + 0.055 * Math.sin(t * 1.7)
@@ -1149,5 +1221,12 @@ export function renderer(canvas) {
     }
     web.render(scene, camera)
   }
-  return { frame, web }
+  return {
+    frame,
+    web,
+    invalidate() {
+      quality = -1
+      lastCull = ''
+    },
+  }
 }

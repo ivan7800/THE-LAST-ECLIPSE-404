@@ -6,12 +6,14 @@ export function soundtrack(o) {
     wind,
     music,
     air,
-    fx
+    fx,
+    voices
   function levels() {
     if (!ctx) return
     for (let [n, v] of [
       [music, o.music * 0.0045],
       [air, o.air * 0.002],
+      [voices, o.voices * 0.003],
       [fx, o.fx * 0.003],
     ])
       n.gain.setTargetAtTime(v, ctx.currentTime, 0.08)
@@ -19,7 +21,7 @@ export function soundtrack(o) {
   function unlock() {
     if (!ctx) {
       ctx = new AudioContext()
-      ;[music, air, fx] = [1, 2, 3].map(() => {
+      ;[music, air, fx, voices] = [1, 2, 3, 4].map(() => {
         let a = ctx.createGain()
         a.connect(ctx.destination)
         return a
@@ -76,8 +78,8 @@ export function soundtrack(o) {
       blade: [1140, 0.28, 0.45, 1],
       hurt: [57, 0.6, 0.54, 0],
       click: [450, 0.15, 0.13, 0],
-      bell: [196, 3, 0.43, 0],
-      high: [294, 2, 0.39, 0],
+      bell: [196, 2.4, 0.33, 0],
+      high: [294, 1.8, 0.31, 0],
       low: [130, 3, 0.43, 0],
       eye: [659, 1, 0.19, 0],
       raven: [510, 0.51, 0.34, 2],
@@ -90,7 +92,7 @@ export function soundtrack(o) {
     let g = ctx.createGain(),
       p = ctx.createStereoPanner()
     p.pan.value = Math.min(1, Math.max(-1, pan))
-    g.connect(p).connect(fx)
+    g.connect(p).connect(id === 'ghost' || id === 'raven' ? voices : fx)
     g.gain.setValueAtTime(0.0001, t)
     g.gain.linearRampToValueAtTime(a, t + 0.018)
     g.gain.exponentialRampToValueAtTime(0.0001, t + d)

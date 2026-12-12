@@ -9,3 +9,9 @@ Se auditó FOUNDATION 0.1.0 antes de modificar el proyecto. El archivo world.mjs
 - build.mjs compila con esbuild y genera un service worker a partir del contenido. scripts/portable.mjs incrusta los recursos para ejecutar sin servidor. JavaScript modular y pruebas nativas de Node permiten compilar sin Vite, TypeScript ni un cargador de modelos. Las partidas son pequeñas y se guardan con localStorage, una copia anterior por ranura y validación estricta. La persistencia se limita al origen.
 
 Los importadores validan antes de escribir. Las opciones y las partidas tienen claves separadas. La automatización de navegación se añade solamente a la compilación instrumentada de tests/run.py. No se expone el arnés en la distribución.
+
+## Extensión de partidas v3
+
+El atlas v1 guarda por índice las regiones inactivas. La mayor región visitada determina los límites de los coleccionables. El estado activo nunca se duplica. Los viajes copian los discos y conservan la secuencia parcial de la vigilia. La travesía inicial aplica la ayuda de entrada una sola vez. En partidas antiguas se reconstruyen las regiones previas resueltas a partir de las decisiones. La versión anterior no guardaba allí descanso, discos opcionales ni notas incompletas.
+
+src/echoes.js agrupa los textos de Iria, la disponibilidad de hechizos y el director. En juego activo usa tiempo, velocidad de exploración, salud, corrupción y Ojo. Reinicia la espera con peligro, secuencias de campanas, cuadro o santuario. Limita la sesión regional a tres eventos dinámicos y alterna presencias y graznidos. Las escenas del guion son independientes. IA y menús siguen en main.js. El enemigo renueva su ruta al cambiar de celda o barrera y como máximo cada 450 ms en estado estable.
