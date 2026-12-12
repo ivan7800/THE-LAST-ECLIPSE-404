@@ -1,0 +1,29 @@
+
+> the-last-eclipse-404@0.7.0-beta.1 test
+> node --test tests/*.test.js
+
+0 4684 [ 0, 2, 3 ]
+3 4684 [ 0, 2 ]
+4 4684 [ 0, 1 ]
+5 4684 [ 1 ]
+6 4684 [ 1, 4 ]
+9 4684 [ 1, 4 ]
+✔ ten routes and five outcomes (5190.210674ms)
+✔ grilles, invalid order, stairs, collision substeps (8.542527ms)
+✔ integrity and backup (0.691463ms)
+✔ puzzle recovery after mistakes and painting round trip (11.624391ms)
+✔ all dial and constellation combinations recover (1.321246ms)
+✔ old saves, locked regions, backtracking, unfinished songs and malformed rooms (7.052158ms)
+✔ tension yields to danger, injury delays events and repetitions are limited (0.272753ms)
+✔ ten connected interiors, evidence in both orders, answers and unique decisions (521.332098ms)
+✔ 0.6 browser save preserves first echo, song, equipment and unfinished cathedral (1.055413ms)
+✔ every side chapel is reachable and rewards only once (586.268123ms)
+✔ legacy saves migrate, broken vigil data rejected (1.008843ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5358.728311

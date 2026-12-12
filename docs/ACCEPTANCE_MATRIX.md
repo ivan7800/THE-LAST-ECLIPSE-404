@@ -39,3 +39,20 @@ La beta es jugable en el sentido de continuidad funcional. No se declara GOLD ni
 |12|Pruebas locales. Consultar CI del commit|
 |13|Pendiente de cronometrar con jugadores|
 |14|Verificar versión servida después de la fusión|
+
+## Revisión 0.7.0
+
+|Criterio|Estado y evidencia|
+|---|---|
+|1. Regiones|Parcial. Diez trazados nuevos y treinta puntos interactivos. Comparar art/tribunals-07.jpg. Parte de la estructura se repite.|
+|2. Ritmo y duración|Pendiente de partidas sin asistencia.|
+|3. Personajes|Parcial. Mirada, máscaras, ornamentos y caída procedural.|
+|4. Terror|Parcial. Pausas durante investigaciones, susurro al reunir pruebas y reacciones al veredicto. Falta probar la tensión con personas.|
+|5. Equilibrio|Parcial. Pruebas de decisiones, dos dificultades, distracción, retirada y acertijos.|
+|6. Guardado y viajes|Verificado en automatización con partida 0.6, archivos alterados, ida y vuelta y decisiones persistentes.|
+|7. Interfaz|Parcial. Idiomas, ratón, teclado y pausa con mando simulado. Falta mando físico y revisión de accesibilidad.|
+|8. GPU|Pendiente. Las medidas se hicieron en SwiftShader.|
+|9. Bloqueos|No se observaron en el recorrido instrumentado de diez regiones y cinco desenlaces.|
+|10. Distribución|Compilación repetida y paquetes comparados. Consultar Actions y verificar la versión servida en cada despliegue.|
+|11. Participantes|Pendiente. Materiales disponibles en PLAYTEST.md y PLAYTEST.csv.|
+|12. Calidad|Beta. La evidencia disponible no permite recomendar una puntuación de 9,5.|

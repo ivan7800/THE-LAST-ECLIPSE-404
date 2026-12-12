@@ -1,0 +1,2 @@
+caches ['other-games', 'tle404-http://127.0.0.1:37421/tmpg8uxf8kt/release/-next-1fd741b8f3bf1f']
+offline after upgrade []

@@ -1,8 +1,9 @@
+import { wings } from './houses.js'
 import { unlockedSpells } from './echoes.js'
 import { vigils } from './vigils.js'
 // North is positive y. Renderer uses (x, height, -y).
 export const U = 5,
-  ids = 'RACDHLTBXP123'
+  ids = 'RACDHLTBXP123UVW'
 const plans = [
   '....@.... ...++H... .A.+R+... .+.+++... .+++.+..T ..L..++++ ...C.+... ...+++D.. ....+....',
   '....@.... ..++R++.. ..+.H.+.. ..A+++D.. ..+.+++.. .L++++++. ..+.+.+.. ..++C++.. ....+....',
@@ -55,22 +56,24 @@ export function layout(i, inside = false) {
     for (let n = 0; n < 3; n++)
       rows[10 + n] = n === 1 ? paths[n].slice(0, 4) + 'B' + paths[n].slice(5) : paths[n]
   }
+  const offset = inside ? 0 : wings[i].length
+  if (!inside) rows.unshift(...wings[i])
   const sites = {},
     tiles = []
   rows.forEach((s, y) =>
     [...s].forEach((id, j) => {
       if (id !== '.') {
-        const t = { x: (j - 4) * U, y: y * U, id }
+        const t = { x: (j - 4) * U, y: (y - offset) * U, id }
         tiles.push(t)
         if (id !== '+') sites[id] = t
       }
     }),
   )
   const has = (x, y) => {
-    const a = rows[Math.round(y / U)]?.[Math.round(x / U) + 4]
+    const a = rows[Math.round(y / U) + offset]?.[Math.round(x / U) + 4]
     return !!a && a !== '.'
   }
-  return { rows, sites, tiles, has }
+  return { offset, rows, sites, tiles, has }
 }
 export const maps = plans.map((_, i) => layout(i)),
   paint = layout(6, true)
@@ -81,6 +84,7 @@ export const height = (y) => clamp((y - 42.5) * 0.4, 0, 2)
 export function fresh() {
   return {
     v: 3,
+    houses: Array(10).fill(0),
     atlas: { version: 1, rooms: {}, echoes: [] },
     songs: [],
     beat: 0,
@@ -295,6 +299,7 @@ export function validate(s) {
     s.beat = 0
   }
   if (s?.v === 3 && !('atlas' in s)) s.atlas = fresh().atlas
+  if (s?.v === 3 && !('houses' in s)) s.houses = Array(10).fill(0)
   if (!s || s.v !== 3 || Object.keys(s).sort().join() !== Object.keys(fresh()).sort().join()) return false
   const atlas = s.atlas
   if (
@@ -309,6 +314,12 @@ export function validate(s) {
   let keys = Object.keys(atlas.rooms)
   if (keys.some((k) => !/^\d$/.test(k) || +k === s.i) || !Number.isInteger(s.i)) return false
   const high = frontier(s)
+  if (
+    !Array.isArray(s.houses) ||
+    s.houses.length !== 10 ||
+    s.houses.some((x, i) => !Number.isInteger(x) || x < 0 || x > 5 || (i > high && x))
+  )
+    return false
   if (
     atlas.echoes.length > 9 ||
     set(atlas.echoes).length !== atlas.echoes.length ||

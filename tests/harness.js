@@ -187,3 +187,73 @@ window.qa.returns = function () {
   if (s.hp !== 85 || !validate(s)) throw Error('death')
   return [s.i, s.stage, s.atlas.echoes, s.hp]
 }
+window.qa.house = function (i, quality) {
+  o.quality = quality
+  o.effects = quality ? 80 : 0
+  o.still = !quality
+  o.flash = !quality
+  begin({ ...fresh(), i, votes: Array(i).fill(0) })
+  this.pilot('R')
+  this.pilot('U')
+  begin(store.read(0))
+  this.pilot('V')
+  walk(s, 'W')
+  const q = mapFor(s).sites.W
+  s.a = Math.atan2(q.x - s.x, q.y - s.y)
+  s.pitch = 0.16
+  return this.shot()
+}
+window.qa.verdict = function () {
+  const i = s.i
+  interact()
+  buttons()[(cases[i][5] + 1) % 3].click()
+  buttons()[0].click()
+  buttons()[cases[i][5]].click()
+  buttons()[i % 2].click()
+  buttons()[0].click()
+  if (i % 2 && nearby()?.id !== 'L') throw Error('passage')
+  if (!active || !validate(s) || (!(i % 2) && mob)) throw Error('verdict')
+  begin(store.read(0))
+  if (s.houses[i] !== 4 + (i % 2) || (!(i % 2) && mob)) throw Error('lost choice')
+  return s.houses[i]
+}
+window.qa.field = function () {
+  const place = (i, level = 1) => {
+    o.difficulty = level
+    begin({ ...fresh(), read: true, i, votes: Array(i).fill(0) })
+    mob.x = s.x
+    mob.y = s.y + 1
+  }
+  for (const d of [1, 2]) {
+    place(0, d)
+    enemy(0.02, false, false)
+    if (s.hp !== (d === 1 ? 86 : 74)) throw Error('damage ' + d)
+    action('lure')
+    enemy(0.05, false, false)
+    if (mob.lure <= 0) throw Error('decoy')
+  }
+  place(2)
+  s.eye = true
+  enemy(0.01, false, false)
+  if (mob.fear <= 0 || s.hp !== 100) throw Error('eye')
+  place(6)
+  enemy(0.05, false, false)
+  if (s.hp !== 100) throw Error('watched')
+  place(1)
+  enemy(0.02, false, false)
+  if (mob.alert <= 0) throw Error('hunt')
+  s.x = 0
+  s.y = -5
+  for (let n = 0; n < 100; n++) enemy(0.05, false, true)
+  if (mob.alert > 0 || !clear(s, mob.x, mob.y)) throw Error('lost target')
+  place(7)
+  mob.alert = 0
+  mob.x = mob.home.x
+  mob.y = mob.home.y
+  enemy(0.05, false, true)
+  if (!mob.hidden) throw Error('ambush')
+  place(0)
+  o.drag = true
+  this.shot()
+  return true
+}

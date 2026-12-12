@@ -34,3 +34,25 @@ Ejecutar python tests/profiles.py tras la compilación. Ventana de 1280 × 720, 
 |9|Medio|1280×720|98|1.6|83.8|250|20846|
 |9|Alto|1280×720|384|1.9|136.1|252|36510|
 |9|Ultra|1280×720|155|2.0|136.7|253|36514|
+
+## 0.7.0 · Los jueces de cera
+
+Debian 13, AMD EPYC 9V74, Chromium 158 sin pantalla, ANGLE SwiftShader. Ventana de 1280 × 720, DPR 1. Se probaron tres regiones y cinco perfiles antes y después de cambiar la geometría de hierba y aros y evitar reescrituras de instancias que conservan el orden. Las primeras dos muestras corresponden a una vista fija y las otras dos avanzan y giran. Inicio incluye el primer dibujo, con reutilización de recursos entre perfiles. Envío mide el tiempo de pared de la función de dibujo en el hilo del navegador. La medida sincronizada incluye la lectura de un píxel. Las medianas de cuatro muestras no predicen FPS sostenidos. No hay acceso a GPU física. Consultar evidence/before-07.txt y evidence/profiles-07.txt.
+
+|Región|Perfil|Píxeles|Inicio ms|Envío ms|Sincronizado ms|Llamadas máx.|Triángulos máx. antes|Triángulos máx. después|
+|---|---|---|---|---|---|---|---|---|
+|1|Retro|540×303|1282|7.8|59.0|133|38492|31663|
+|1|Bajo|850×478|229|2.3|149.6|137|71230|64401|
+|1|Medio|1280×720|367|2.1|296.8|228|116668|92986|
+|1|Alto|1280×720|848|2.8|397.6|230|321712|258647|
+|1|Ultra|1280×720|485|2.5|357.6|231|321716|258651|
+|6|Retro|540×303|266|1.5|23.8|127|13366|11830|
+|6|Bajo|850×478|81|1.2|51.2|132|14764|13228|
+|6|Medio|1280×720|117|1.8|102.2|271|20756|19092|
+|6|Alto|1280×720|360|1.8|140.6|273|80260|78212|
+|6|Ultra|1280×720|170|1.9|131.3|274|80264|78216|
+|9|Retro|540×303|266|0.9|24.8|112|12574|10910|
+|9|Bajo|850×478|75|1.4|52.2|148|16578|14018|
+|9|Medio|1280×720|124|1.7|109.5|253|22190|19246|
+|9|Alto|1280×720|440|2.4|157.9|255|84622|70158|
+|9|Ultra|1280×720|189|1.9|166.6|256|84626|70162|

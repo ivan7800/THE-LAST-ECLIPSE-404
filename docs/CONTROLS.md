@@ -17,3 +17,5 @@ En PlayStation con asignación estándar, A corresponde a cruz, B a círculo, X 
 El navegador puede liberar el ratón con Esc. Pulsa Reanudar y haz clic en el lienzo si hace falta. En un visor que impida capturarlo, arrastra o usa flechas. El audio requiere una interacción inicial. Algunos navegadores requieren un clic o tecla incluso si se usa mando.
 
 **Viaje**. M → Senda del bronce. Acércate al santuario H para habilitar destinos visitados. I alterna entre hechizos obtenidos mediante el botón Hechizo. Retorno requiere 28 de resistencia y suma 8 de corrupción al curar 30 PS. Opciones separa niebla baja y voces sintetizadas.
+
+En M, el nombre de la casa marca la siguiente pista. H recuerda el destino al explorar el sur. En Opciones, activa Girar arrastrando para mirar con el botón izquierdo mantenido. En ese modo, usa Z para el ataque ligero o la tecla que hayas asignado. El mando conserva su distribución fija.

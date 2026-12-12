@@ -1,0 +1,8 @@
+portable Vida 100　Corrupción 0
+Estoque de bronce · ✚ 3
+I · El Bosque de los Cuervos
+El cuervo
+0°　↑　10 m
+WASD · Mover　 Ratón / flechas · Mirar　 E / A · Interactuar
+[[4, 2.415659], [4, 2.221548]]
+[]

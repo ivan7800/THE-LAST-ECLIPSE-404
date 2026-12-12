@@ -10,3 +10,7 @@
 ## Revisión 0.6
 
 El viaje restablece los enemigos vivos y disipa efectos temporales. Las partidas anteriores no conservaban notas incompletas fuera de la región activa. La bruma usa capas transparentes. Los brazos usan pivotes de hombro y codo. Faltan animaciones completas, reflejos avanzados, mayor variedad de interiores y enemigos y sesiones físicas. Los perfiles bajos ocultan algunas figuras lejanas. Las capturas históricas en art pueden corresponder a otras versiones.
+
+## Beta 0.7
+
+Las casas comparten la estructura de dos testimonios y una pregunta. El contenido nuevo no permite inferir la duración real. La caída de enemigos es una deformación procedural breve. Quedan pendientes esqueletos completos, mayor diversidad de encuentros, reflejos avanzados y comprobación exhaustiva de solapamientos. Hay bruma por capas y voces sintetizadas. La opción de arrastre deja el ataque ligero en teclado. Falta probar en GPU física, mando real, auriculares, altavoces y con participantes. La web sigue orientada a escritorio.

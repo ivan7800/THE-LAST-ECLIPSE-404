@@ -7,3 +7,5 @@
 
 ## Seguimiento de 0.6
 Viaje entre santuarios y ecos implementados. Prioridad siguiente a interiores y recorridos diferenciados, variedad de criaturas y ciclos de movimiento. Cronometrar partidas humanas y medir GPU física antes de cerrar.
+
+Próximos hitos tras 0.7. Observar recorridos sin asistencia, revisar las salas donde se pierda el objetivo, ampliar los encuentros con mecánicas distintas y perfilar los exteriores en GPU física.

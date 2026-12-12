@@ -15,3 +15,9 @@ Los importadores validan antes de escribir. Las opciones y las partidas tienen c
 El atlas v1 guarda por índice las regiones inactivas. La mayor región visitada determina los límites de los coleccionables. El estado activo nunca se duplica. Los viajes copian los discos y conservan la secuencia parcial de la vigilia. La travesía inicial aplica la ayuda de entrada una sola vez. En partidas antiguas se reconstruyen las regiones previas resueltas a partir de las decisiones. La versión anterior no guardaba allí descanso, discos opcionales ni notas incompletas.
 
 src/echoes.js agrupa los textos de Iria, la disponibilidad de hechizos y el director. En juego activo usa tiempo, velocidad de exploración, salud, corrupción y Ojo. Reinicia la espera con peligro, secuencias de campanas, cuadro o santuario. Limita la sesión regional a tres eventos dinámicos y alterna presencias y graznidos. Las escenas del guion son independientes. IA y menús siguen en main.js. El enemigo renueva su ruta al cambiar de celda o barrera y como máximo cada 450 ms en estado estable.
+
+## Extensión de 0.7
+
+src/houses.js contiene los diez planos, casos en dos idiomas y transiciones. El índice de fila se ajusta con offset sin modificar coordenadas antiguas. La misma función de ocupación alimenta las colisiones, el mapa y las rutas. El arreglo houses guarda un entero por región. El valor cero inicia el caso, 1 y 2 identifican la primera prueba, 3 habilita el juicio, 4 y 5 cierran el caso. La carga de una partida v3 antigua asigna diez ceros. El juego anterior desconoce este campo. Exporta una copia antes de actualizar.
+
+Las paredes, suelos, libros, relieves y objetos de cada sala se agrupan con las instancias estáticas del paisaje. El juez usa una jerarquía móvil con cabeza, corona y sello. Solo se muestra en proximidad. La lógica de combate y las pantallas siguen concentradas en main.js.

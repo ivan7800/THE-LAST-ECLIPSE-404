@@ -21,3 +21,7 @@ No se han cerrado las doce fases. Faltan duración y densidad de interiores, ret
 
 ## Beta 0.6.0
 Base 7ae7d85, siete pruebas iniciales correctas. Se corrige el aviso de viaje irreversible, se añade atlas y se automatiza la sincronización de la raíz. Ver QA_REPORT, PERFORMANCE_REPORT y ACCEPTANCE_MATRIX. La publicación se comprueba por la coincidencia del JavaScript servido con el compilado.
+
+## 0.7.0 beta 1 · 12 de diciembre de 2026
+
+Base 671708b en main con nueve grupos de pruebas y Pages 0.6.0. Se amplían las diez regiones con 196 celdas, 30 interacciones principales, diez juicios y dos consecuencias por juicio. El acceso es libre desde el inicio de cada mapa. La captura de la primera revisión mostró que algunos jueces daban la espalda al jugador. La cabeza ahora se orienta hacia Aldren. Inventario, PWA, viajes y cinco finales siguen disponibles. Consulta PLAYTEST.md para la siguiente sesión.

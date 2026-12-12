@@ -10,3 +10,11 @@ No hay certificación de rendimiento, prueba humana de duración, CI remota, dis
 Juega en [GitHub Pages](https://ivan7800.github.io/THE-LAST-ECLIPSE-404/). En un santuario marcado H, pulsa E y elige **Senda del bronce**. También puedes abrirla en M. Fuera del santuario puedes consultar destinos y marcar H para llegar. El viaje te deja en la entrada de la región y conserva decisiones, memorias, rejas y campanas.
 
 Recoge una memoria L y vuelve al cuervo R de la región anterior. Una estrella señala los ecos pendientes. Cada uno de los nueve fragmentos de Iria disipa ocho puntos de corrupción una sola vez. El primero desbloquea Retorno en I y el conjunto añade una escena escrita al final. La primera vigilia completa desbloquea la Vara del coro.
+
+## Los jueces de cera · 0.7.0 beta 1
+
+Cada región tiene una casa al sur de la entrada. Gira al empezar o abre M y selecciona su nombre. Consulta el registro U y la declaración V en cualquier orden. J conserva las pistas. Ante W, deduce qué pasó y elige qué hacer con la voz del testigo. Puedes volver a intentarlo sin penalización si te equivocas. La decisión final queda guardada.
+
+Liberar la voz retira a la criatura de la región y reduce hasta doce puntos de corrupción. Sellarla abre un paso de W a la memoria L y concede un bálsamo si queda sitio. El balance de voces deja una huella en el epílogo. Las casas son opcionales y se puede regresar desde los santuarios.
+
+Ejecuta npm ci, npm run build y python scripts/webzip.py. El script comprueba cada entrada y genera SHA256SUMS para el HTML y el ZIP. Comprueba ambos con sha256sum -c SHA256SUMS. El ZIP de fuentes se obtiene desde el commit en GitHub.

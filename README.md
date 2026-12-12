@@ -1,9 +1,17 @@
 # THE LAST ECLIPSE — 404
-## The Gods Beyond the Sun · 0.6.0 beta 1
+## The Gods Beyond the Sun · 0.7.0 beta 1
 
 Aventura gótica en primera persona para un jugador. A los 317 años del último amanecer, un cuervo deja un anillo en la ventana de Aldren Voss. Nueve cuerpos llevan la misma inscripción. Tu tarea es averiguar qué mantienen cerrado.
 
 ![Menú del juego](art/menu.jpg)
+
+## Los jueces de cera · 0.7.0 beta 1
+
+Cada región tiene una casa al sur de la entrada. Gira al empezar o abre M y selecciona su nombre. Consulta el registro U y la declaración V en cualquier orden. J conserva las pistas. Ante W, deduce qué pasó y elige qué hacer con la voz del testigo. Puedes volver a intentarlo sin penalización si te equivocas. La decisión final queda guardada.
+
+Liberar la voz retira a la criatura de la región y reduce hasta doce puntos de corrupción. Sellarla abre un paso de W a la memoria L y concede un bálsamo si queda sitio. El balance de voces deja una huella en el epílogo. Las casas son opcionales y se puede regresar desde los santuarios.
+
+[Guía para la primera sesión](docs/PLAYTEST.md) · [Pruebas](docs/QA_REPORT.md) · [Capturas de las diez casas](art/tribunals-07.jpg)
 
 ## Los años prestados · beta 0.6.0
 

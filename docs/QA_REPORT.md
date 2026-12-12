@@ -29,3 +29,20 @@ Siete grupos de Node correctos. Las pruebas adicionales recorren físicamente la
 ## 0.6.0 beta 1 · 12 de diciembre de 2026
 
 Se partió de 7ae7d85 con siete grupos correctos tras npm ci. Nueve grupos pasan en Node. La reconstrucción reproduce los hashes del HTML y ambos scripts. tests/echoes.test.js prueba restauración de los diez mapas, secuencias interrumpidas, estados corruptos y temporización de eventos. tests/run.py recorre la campaña instrumentada y comprueba los cinco finales, pausa por mando simulado, retorno Catedral → Bosque → Catedral, eco, Retorno, vara, sigilo y reaparición. El arnés usa controles de diálogo y pasos calculados, con exploración asistida y combate separado. tests/profiles.py comprueba pérdida y restauración del contexto WebGL. El ciclo de distribución incluye smoke, recovery, portable y cache. No se han probado mandos físicos ni escucha en altavoces.
+
+## 0.7.0 beta 1 · 12 de diciembre de 2026
+
+Partida base en 671708b. Se abrió la web 0.6.0, se inició en el bosque, se verificó la caché sin red y se repitió el recorrido instrumentado. Nueve pruebas iniciales, once tras la ampliación. tests/save06.json procede del escenario de viaje de la versión anterior en Chromium. Incluye la primera vigilia, eco, equipo y catedral a medio resolver. Se comprobó su migración de ida y vuelta.
+
+|Comando desde la raíz|Resultado|
+|---|---|
+|npm ci y npm test|Instalación limpia y 11 grupos correctos, incluidos diez interiores y migración.|
+|npm run build y python scripts/webzip.py|Dos compilaciones en directorios separados con HTML, ZIP y scripts idénticos. Comprobación byte a byte de entradas, CRC y sha256sum -c SHA256SUMS.|
+|npm audit|Sin vulnerabilidades notificadas en esta ejecución.|
+|python tests/run.py|Cinco epílogos, diez vigilias, retorno, diez juicios, error y reintento, ambos veredictos distribuidos por región y recarga. Verificación instrumentada del daño en dos dificultades, señuelo, pérdida de objetivo, emboscada, arrastre y pausa con mando simulado.|
+|python tests/smoke.py|Movimiento, menús, inglés y reapertura de perfil sin red.|
+|python tests/recovery.py|Cuatro tamaños de menú, exportación, importación inválida y recuperación de copia.|
+|python tests/cache.py y python tests/portable.py|Actualización y conservación de caché ajena, portátil y reproducción de audio sin red.|
+|python tests/profiles.py|Quince combinaciones y recuperación de contexto sin error WebGL.|
+
+Se usó Playwright con CHROME=/tmp/chromium, Linux sin pantalla y renderizado por software. El recorrido envía pasos calculados y pulsa las opciones de la interfaz. La velocidad del arnés no mide duración. En art/house-01.jpg a house-10.jpg se ve la visita a W en orden de región. Ventana de 1280 × 720. I, IV, VII y X en Retro con efectos a cero y reducción de movimiento y destellos. Las demás en Medio. art/tribunals-07.jpg es el montaje de esas diez capturas. No hay sesiones humanas registradas.
