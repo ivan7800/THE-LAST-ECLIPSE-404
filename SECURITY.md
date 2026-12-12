@@ -8,3 +8,5 @@ El service worker gestiona GET dentro del ámbito del juego. Precarga una lista 
 Se ejecutó npm audit sobre el archivo de bloqueo. El resultado en docs/audit.json informó cero vulnerabilidades conocidas en esa consulta. Esto no sustituye una revisión independiente del código, los paquetes o el servicio de hospedaje. El ZIP excluye node_modules, perfiles de navegador, claves y credenciales. Antes de publicar comprueba de nuevo npm audit y revisa los permisos de Actions. Informa en privado al mantenedor de los problemas reproducibles sin compartir datos sensibles.
 
 El atlas v1 se valida al importar, incluidos índices, tipos, progreso, ruedas y campanas. El fichero de pruebas profiles.js solo se añade al arnés temporal. Los scripts públicos no exponen el piloto.
+
+La extensión houses comprueba longitud, índices de progreso y decisiones al importar. La partida de prueba de 0.6 es sintética y se generó en el arnés de Chromium. Las pruebas de navegador se empaquetan por separado y no se incluyen en dist.

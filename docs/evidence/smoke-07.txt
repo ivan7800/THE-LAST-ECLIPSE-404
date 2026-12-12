@@ -1,0 +1,23 @@
+position 0°　↑　8 m
+Aldren Voss · I
+El Bosque de los Cuervos
+Reanudar
+Diario
+Mapa
+Inventario
+Guardar partida
+Cargar partida
+Opciones
+Controles
+Accesibilidad
+Menú principal
+saved {"v":3,"houses":[0,0,0,0,0,0,0,0,0,0],"atlas":{"version":1,"rooms":{},"echoes":[]},"songs":[],"beat":0,"i":0,"x":0,"y":1.6700000000000002,"a":0,"pitch":0,"hp":100,"st":100,"ink":0,"flask":3,"eye":false,"inside":false,"read":false,"open":false,"stage":0,"dials":[0,0,0],"mem":[],"spell":0,"haunts":[],"letters":[],"debts":[0,0,0,0,0],"seals":[],"votes":[],"seen":[],"slain":[],"rest":false,"time":2.12560000000014,"weapon":0}
+reopen ok 0°　↑　8 m
+offline The Last Eclipse — 404 · The Gods Beyond the Sun
+HP 100　Corruption 0
+Bronze rapier · ✚ 3
+I · The Raven Wood
+The raven
+0°　↑　8 m
+WASD · Move　 Mouse / arrows · Look　 E / A · Interact
+Errors []

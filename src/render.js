@@ -12,14 +12,17 @@ export function renderer(canvas) {
     b: new T.BoxGeometry(),
     c: new T.CylinderGeometry(0.5, 0.5, 1, 10),
     s: new T.IcosahedronGeometry(0.5, 0),
+    grass: new T.ConeGeometry(0.5, 1, 3, 1, true),
     p: new T.ConeGeometry(0.5, 1, 8),
     d: new T.OctahedronGeometry(0.5),
-    o: new T.TorusGeometry(0.5, 0.028, 5, 32),
+    o: new T.TorusGeometry(0.5, 0.028, 4, 24),
     l: new T.CylinderGeometry(0.33, 0.51, 1, 5),
     q: new T.PlaneGeometry(),
   }
   let shade,
     mist,
+    spellRing,
+    judge,
     phantom,
     scene,
     vis = [],
@@ -412,6 +415,95 @@ export function renderer(canvas) {
       part('p', k, x, y + 2.6, z, 0.6, 1.4, 0.6)
     }
   }
+  function chamber(x, z, id) {
+    const c = colors[3],
+      trim = colors[4],
+      h = [5, 8, 7, 5, 6, 6, 7, 5, 8, 7][idx]
+    const wood = idx === 0 || idx === 3 || idx === 7
+    rock(c, x, -0.36, z, 5, 0.72, 5)
+    rock(c, x, h + 0.19, z, 5.02, 0.4, 5.02)
+    // A continuous ceiling with transverse beams and corner ribs.
+    for (const d of [-1, 1]) {
+      box(wood ? 0x472825 : trim, x + 2.25 * d, h - 0.25, z, 0.42, 0.55, 5)
+      box(brass, x + d * 2.03, h - 0.49, z, 0.045, 0.045, 5)
+      box(wood ? 0x71322b : trim, x + d * 1.14, 0.015, z, 0.065, 0.028, 5)
+    }
+    if (id === 'W' || (x === 0 && z === 5)) {
+      arch(x, 0, z - 2.25, 4.85, h - 0.4)
+      part('o', brass, x, h - 0.47, z, 3.8, 3.8, 3.8, 0, 1.57)
+      lit('s', accent, x, h - 0.86, z, 0.45, 0.72, 0.45)
+    }
+    for (const [dx, dz] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (m.has(x + 5 * dx, -z - 5 * dz)) continue
+      const a = Math.atan2(-dx, -dz)
+      function wall(k, color, u, v, w, l, depth = 0.12, inset = 0.05, kind = '') {
+        part(
+          k,
+          color,
+          x + dx * (2.5 - inset) - dz * u,
+          v,
+          z + dz * (2.5 - inset) + dx * u,
+          w,
+          l,
+          depth,
+          0,
+          0,
+          a,
+          kind,
+        )
+      }
+      wall('b', c, 0, h / 2, 5.08, h, 0.44, -0.22, 'rock')
+      for (const y of [0.22, h - 0.66, 1.02]) wall('b', trim, 0, y, 5, 0.15)
+      for (const side of [-1, 1]) wall('c', trim, 2.18 * side, h * 0.5, 0.34, h, 0.34)
+      if (wood) {
+        for (let j = -4; j <= 4; j++) wall('b', j % 2 ? 0x573225 : 0x432623, j * 0.44, 0.55, 0.42, 0.9)
+      }
+      if (idx === 1 || idx === 5) {
+        for (let j = -4; j <= 4; j++) {
+          wall(
+            'c',
+            idx === 1 ? brass : 0x5ca29e,
+            j * 0.38,
+            h * 0.46,
+            0.26,
+            h * 0.64 - Math.abs(j) * 0.43,
+            0.26,
+          )
+          wall('b', black, j * 0.38, 1.8, 0.15, 0.24, 0.055, 0.21)
+        }
+      } else if (idx === 6 || idx === 7) {
+        wall('b', brass, 0, 2.81, 2.25, 2.89)
+        wall('b', 0x401927, 0, 2.81, 2.08, 2.72, 0.1, 0.13)
+        wall('s', bone, 0, 3.12, 0.84, 1.15, 0.22, 0.21)
+        for (let j of [-1, 1]) wall('s', black, j * 0.14, 3.22, 0.13, 0.073, 0.05, 0.31)
+        wall('l', black, 0, 2.05, 1.8, 1.15, 0.32, 0.19)
+      } else {
+        wall('o', brass, 0, 3.06, 2.72, 2.72, 1, 0.14)
+        const petals = 5 + idx
+        for (let j = 0; j < petals; j++) {
+          const angle = (j * 2 * Math.PI) / petals
+          wall(
+            'd',
+            j % 2 ? accent : bone,
+            Math.cos(angle) * 0.91,
+            3.06 + Math.sin(angle) * 0.91,
+            0.25,
+            0.49,
+            0.15,
+            0.14,
+            'lit',
+          )
+        }
+        wall('s', idx === 4 ? 0xa7252a : black, 0, 3.06, 1.21, 1.21, 0.26, 0.12)
+        wall('d', accent, 0, 3.06, 0.14, 0.71, 0.12, 0.26, 'lit')
+      }
+    }
+  }
   function landscape() {
     const i = idx,
       c = colors[3],
@@ -422,6 +514,7 @@ export function renderer(canvas) {
           r = 52 + rand() * 39
         let X = Math.sin(a) * r,
           Z = Math.cos(a) * r - 31
+        if (Z > 0 && Math.abs(X) < 47) continue
         for (let l = 0; l < 5; l++)
           part(
             'd',
@@ -480,6 +573,10 @@ export function renderer(canvas) {
       }
     }
     for (let { x, y: v, id } of m.tiles) {
+      if (v < 0) {
+        chamber(x, -v, id)
+        continue
+      }
       let y = height(v),
         z = -v
       if (id === 'G') {
@@ -534,7 +631,7 @@ export function renderer(canvas) {
                 rz = b - dz * (0.2 + rand() * 0.5) + dx * (rand() - 0.5) * 4.7
               for (let l = 0; l < 4; l++)
                 part(
-                  'p',
+                  'grass',
                   l % 2 ? 0x475332 : 0x615331,
                   rx,
                   y + 0.11,
@@ -572,6 +669,46 @@ export function renderer(canvas) {
     if ('BG@'.includes(id)) return
     const col = id === 'H' ? 0x71ebf6 : id === 'L' || id === 'T' ? 0x8bcaff : accent
     shadow(x, y, z, 4.4, 4.4)
+    if ('UVW'.includes(id)) {
+      part('c', colors[3], x, 0.55, z, 1.2, 1.1, 1.2)
+      for (const h of [0.11, 0.95, 1.14]) part('c', brass, x, h, z, 1.32, 0.08, 1.32)
+      if (id === 'U') {
+        box(0x632217, x, 1.27, z, 1.12, 0.18, 0.72)
+        for (let sign of [-1, 1]) {
+          box(bone, x + sign * 0.25, 1.4, z, 0.51, 0.08, 0.65, sign * 0.15)
+          for (let l = -2; l < 3; l++)
+            box(black, x + sign * 0.25, 1.45, z + l * 0.1, 0.33, 0.013, 0.024, sign * 0.15)
+        }
+      } else if (id === 'V') {
+        part('l', 0x823c2a, x, 1.58, z, 0.71, 0.91, 0.71)
+        part('c', brass, x, 2.06, z, 0.55, 0.13, 0.55)
+        lit('s', 0x94f8ed, x, 2.37, z, 0.3, 0.5, 0.3)
+      } else {
+        const robe = [
+          0x4a2035, 0x263344, 0x251c3c, 0x631920, 0x693749, 0x164152, 0x331523, 0x384335, 0x1d1b3d, 0x6a4832,
+        ][idx]
+        part('l', robe, x, 1.58, z, 1.23, 0.9, 1.2, Math.PI)
+        for (let j = 0; j < 20; j++) {
+          const a = (j * Math.PI) / 10
+          part(
+            'p',
+            j % 4 ? robe : brass,
+            x + 0.48 * Math.sin(a),
+            1.57,
+            z + 0.48 * Math.cos(a),
+            0.18,
+            0.88,
+            0.18,
+            Math.PI,
+          )
+        }
+        for (const y of [1.32, 1.78, 1.9])
+          part('c', brass, x, y, z, y === 1.32 ? 0.94 : 1.28, 0.046, y === 1.32 ? 0.94 : 1.28)
+        return
+      }
+      glow(x, 1.97, z, accent, 2.3)
+      return
+    }
     if ('123'.includes(id)) {
       const n = Number(id),
         h = y + 2.55,
@@ -704,6 +841,65 @@ export function renderer(canvas) {
       lit('d', col, x, 1.96, z, 0.54, 0.81, 0.54)
     }
     glow(x, 1.96, z, col, 2.47)
+  }
+  function mask(q) {
+    if (!q) return null
+    const g = (root = group(q.x, 2.4, -q.y))
+    part('o', brass, 0, 0.1, -0.28, 1.95)
+    part('o', accent, 0, 0.1, -0.28, 1.8)
+    for (let j = 0; j < 12 + idx; j++) {
+      const a = (j * 2 * Math.PI) / (12 + idx)
+      part(
+        'd',
+        j % 2 ? brass : bone,
+        1.03 * Math.sin(a),
+        0.1 + 1.03 * Math.cos(a),
+        -0.28,
+        0.095,
+        j % 2 ? 0.28 : 0.59,
+        0.1,
+        -a,
+      )
+    }
+    orb(0x30222b, 0, 0.08, -0.05, 1, 1.2, 0.89)
+    const face = (root = group(0, 0, 0, g))
+    skull(0, 0, 0, 0.86, idx === 5 ? 0x86b9c9 : idx === 9 ? brass : 0xcfa986)
+    for (let side of [-1, 1]) {
+      lit('d', accent, side * 0.18, 0.002, 0.402, 0.047, 0.107, 0.04)
+      box(brass, side * 0.19, 0.112, 0.361, 0.422, 0.044, 0.08, side * 0.26)
+      part('d', brass, side * 0.36, -0.22, 0.25, 0.115, 0.59, 0.117, -side * 0.19)
+      if (idx % 3 === 0)
+        for (let k = 0; k < 4; k++)
+          part(
+            'p',
+            bone,
+            side * (0.4 + 0.12 * k),
+            0.49 + k * 0.061,
+            0,
+            0.123,
+            0.64 - k * 0.084,
+            0.13,
+            -side * (0.24 + k * 0.22),
+          )
+      if (idx % 3 === 1) part('o', brass, side * 0.425, -0.23, 0.16, 0.35)
+    }
+    for (let j = -2; j <= 2; j++)
+      part(
+        'd',
+        j % 2 ? brass : accent,
+        j * 0.15,
+        0.49,
+        0.21,
+        0.128,
+        0.75 - Math.abs(j) * 0.19,
+        0.084,
+        -j * 0.21,
+      )
+    const seal = (root = group(0, -0.27, 0.45, face))
+    box(0x701626, 0, 0, 0, 0.51, 0.19, 0.04)
+    lit('d', accent, 0, 0, 0.03, 0.11, 0.21, 0.04)
+    g.userData = { face, seal }
+    return g
   }
   function figure(i, hostile) {
     const g = (root = group()),
@@ -974,13 +1170,13 @@ export function renderer(canvas) {
         a.setColorAt(j, col)
       })
       a.receiveShadow = true
-      a.castShadow = !mat.isMeshBasicMaterial
+      a.castShadow = k !== 'grass' && !mat.isMeshBasicMaterial
       world.add(a)
       if (items.length > 36) {
         geo[k].computeBoundingSphere()
         let bounds = items.map(([mat]) => geo[k].boundingSphere.clone().applyMatrix4(mat))
         a.frustumCulled = false
-        vis.push({ a, bounds, items })
+        vis.push({ a, bounds, items, previous: new Int32Array(items.length).fill(-1) })
       }
     }
     batches.clear()
@@ -999,14 +1195,46 @@ export function renderer(canvas) {
     }
     orb(black, 0, 1.87, 0, 0.41, 0.59, 0.49)
     for (let w of [-0.08, 0.08]) lit('s', 0xe8faff, w, 1.91, 0.225, 0.043)
+    judge = mask(m.sites.W)
     boss = figure(idx, false)
     enemy = figure(idx, true)
+    root = enemy
+    if (idx === 5 || idx === 8)
+      for (let j = 0; j < 3; j++)
+        part(
+          'o',
+          idx === 5 ? 0x89bcbc : brass,
+          0,
+          2.16,
+          -0.28,
+          1.3 + j * 0.26,
+          1.3 + j * 0.26,
+          1.3 + j * 0.26,
+          0,
+          j * 0.57,
+        )
+    if (idx === 4 || idx === 9)
+      for (let side of [-1, 1])
+        for (let n = 0; n < 5; n++)
+          part(
+            'p',
+            bone,
+            side * (0.52 + n * 0.095),
+            1.67 + n * 0.115,
+            -0.19,
+            0.12,
+            0.87,
+            0.15,
+            -side * (0.3 + n * 0.17),
+          )
     bird = raven()
     guide = root = group()
     lit('d', 0xffdf8a, 0, 0, 0, 0.16, 0.41, 0.16)
     glow(0, 0, 0, 0xffbc53, 1.1)
     eye = root = group()
     for (let j = 0; j < 16; j++) lit('d', 0x82ffe2, 0, 0, 0, 0.085, 0.12, 0.15)
+    root = camera
+    spellRing = lit('o', 0x66e8f7, 0, 0, -0.8, 0.4)
     hand = root = group(0, 0, 0, camera)
     part('l', 0x46212b, 0, -0.1, 0, 0.073, 0.28, 0.078)
     part('d', 0xd1dadd, 0, 0.27, 0, 0.067, 0.69, 0.053)
@@ -1080,7 +1308,7 @@ export function renderer(canvas) {
     camera.position.set(s.x, y + action.h, -s.y)
     camera.rotation.set(s.pitch, -s.a, 0, 'YXZ')
     sky.position.copy(camera.position)
-    sky.material.uniforms.t.value = t
+    sky.material.uniforms.t.value = o.still ? 0 : t
     if (water) {
       water.position.y = -0.88 + 0.06 * Math.sin(t * 0.9)
       water.rotation.z = 0.03 * Math.sin(t * 0.24)
@@ -1104,6 +1332,22 @@ export function renderer(canvas) {
         v.position.x = 5 * Math.sin(j * 4 + (o.still ? 0 : t * 0.13))
       })
     }
+    if (judge) {
+      const q = m.sites.W,
+        n = s.houses[s.i]
+      judge.visible = dist(s, q) < 18
+      judge.rotation.y = Math.atan2(s.x - q.x, q.y - s.y)
+      judge.userData.seal.visible = n === 5
+      judge.userData.face.rotation.x = n === 4 ? 0.68 : o.still ? 0.18 : 0.18 + 0.047 * Math.sin(t * 1.9)
+      judge.userData.face.rotation.z = n === 4 ? 0.12 : s.eye ? -0.23 : 0
+    }
+    if (action.fall && !mob) {
+      const f = action.fall
+      enemy.visible = true
+      enemy.position.set(f.x, height(f.y) + 0.05, -f.y)
+      enemy.scale.y = Math.max(0.02, f.left / 0.75)
+      enemy.rotation.z = (0.75 - f.left) * 0.32
+    }
     boss.position.set(0, 2.13 + 0.14 * Math.sin(t * 1.9), -55)
     boss.rotation.y = Math.atan2(s.x, 55 - s.y)
     boss.visible = s.votes.length <= s.i && !s.inside && (quality > 1 || s.y > 22)
@@ -1111,13 +1355,19 @@ export function renderer(canvas) {
     if (mob) {
       enemy.position.set(mob.x, height(mob.y) + 0.11 + 0.095 * Math.sin(t * 4), -mob.y)
       enemy.rotation.y = Math.atan2(s.x - mob.x, mob.y - s.y)
-      enemy.rotation.x = mob.timer > 0.78 ? -0.32 : 0
+      enemy.rotation.x = T.MathUtils.damp(
+        enemy.rotation.x,
+        mob.timer > 0.78 ? -0.32 : mob.fear > 0 ? 0.21 : 0,
+        11,
+        dt,
+      )
     }
     const r = m.sites.R,
       fly = s.read && dist(s, r) > 3
     const dx = Math.cos(s.a),
       dz = Math.sin(s.a)
-    let dest = new T.Vector3(
+    const dest = (bird.userData.destination ??= new T.Vector3())
+    dest.set(
       fly ? s.x + 1.7 * dz - 1.08 * dx : r.x + (s.i ? 1.16 : 0),
       fly ? y + 2.04 + 0.21 * Math.sin(t * 2) : idx === 0 ? 1.18 : 1.47,
       fly ? -s.y - 1.7 * dx - 1.08 * dz : -r.y,
@@ -1144,7 +1394,7 @@ export function renderer(canvas) {
       }
     })
     bird.scale.setScalar(fly ? 0.48 : 1.17)
-    bird.visible = s.i === 0 || fly
+    bird.visible = (s.i === 0 || fly) && s.y > -2.5
     guide.visible = o.markers
     guide.position.set(
       target.x,
@@ -1163,6 +1413,11 @@ export function renderer(canvas) {
           -a.y - (c.y - a.y) * k,
         )
       })
+    spellRing.visible = action.cast > 0 && o.effects > 0 && !o.flash
+    if (spellRing.visible) {
+      spellRing.material.color.set([0x66e8f7, 0xb395ef, 0xe2be7e, 0x7afda4][s.spell])
+      spellRing.scale.setScalar(o.still ? 0.66 : 1.55 - action.cast)
+    }
     hand.visible = action.attack > 0 || action.block || o.blade
     hand.position.set(
       0.32 - action.attack * 0.31,
@@ -1170,12 +1425,18 @@ export function renderer(canvas) {
       -0.54,
     )
     hand.rotation.set(-0.71 - action.attack * 1.25, 0, action.block ? 1.36 : -0.27 + action.attack * 1.32)
+    hand.children[1].scale.x = [0.067, 0.095, 0.135, 0.049][s.weapon]
+    hand.children[1].material.color.set([0xd1dadd, 0xe9f9ff, 0xb7a3ff, 0xc08643][s.weapon])
+    hand.children[2].scale.x = s.weapon === 3 ? 0.08 : 0.24
+    hand.children[3].position.y = s.weapon === 3 ? 0.58 : 0.02
+    hand.children[3].scale.setScalar(s.weapon === 3 ? 0.12 : 0.04)
     hand.scale.y = [1, 0.72, 1.17, 1.45][s.weapon]
     if (mob) {
       enemy.rotation.z = 0.065 * Math.sin(t * (2 + idx * 0.3))
       enemy.scale.y = 1 + 0.06 * Math.sin(t * 2.7 + idx)
     }
     for (const g of [enemy, boss]) {
+      if (g === enemy && !mob) continue
       if (!g.visible || !g.userData.arms) continue
       const attacking = g === enemy && mob.timer > 0.78
       const reach = attacking ? Math.sin((1.48 - mob.timer) * 4.48) : 0
@@ -1201,20 +1462,29 @@ export function renderer(canvas) {
       const frustum = new T.Frustum().setFromProjectionMatrix(
         new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
       )
-      for (const { a, bounds, items } of vis) {
-        let n = 0
+      for (const { a, bounds, items, previous } of vis) {
+        let n = 0,
+          changed = false
         for (let j = 0; j < bounds.length; j++) {
           const b = bounds[j]
+
           if (quality < 3 && !frustum.intersectsSphere(b)) continue
           const D = b.center.distanceToSquared(camera.position)
           if (quality <= 1 && b.radius < 0.85 && D > 225) continue
           if (quality === 0 && D > 576 && b.radius < 4) continue
           if ((b.radius < 0.42 && D > 1050) || (b.radius < 1.6 && D > 2200) || (b.radius < 6.5 && D > 6300))
             continue
+          if (previous[n] === j) {
+            n++
+            continue
+          }
+          previous[n] = j
+          changed = true
           a.setMatrixAt(n, items[j][0])
           a.setColorAt(n++, items[j][1])
         }
         a.count = n
+        if (!changed) continue
         a.instanceMatrix.needsUpdate = true
         a.instanceColor.needsUpdate = true
       }

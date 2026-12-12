@@ -30,3 +30,14 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as profile:
  assert len(set(x[1] for x in outcomes))==5 and all(x[0]=='end' for x in outcomes)
  assert not errors,errors
  assert t.evaluate('qa.returns()')==[1,1,[0],85];print('return, echo, recall, staff, stealth and death OK');assert not errors,errors
+ for i in range(10):
+  print('house',i,t.evaluate('i=>qa.house(i, i%3===0?0:2)',i))
+  save(t,'house-%02d'%(i+1))
+  assert t.evaluate('qa.verdict()')==4+i%2
+ assert not errors,errors
+ assert t.evaluate('qa.field()')
+ t.wait_for_timeout(350)
+ t.mouse.move(400,300);t.mouse.down();t.mouse.move(460,302,steps=6);t.mouse.up()
+ assert t.evaluate('qa.info()[0].a>0')
+ print('mouse drag, two difficulties, decoy, eye, pursuit, ambush and loss OK')
+ assert not errors,errors

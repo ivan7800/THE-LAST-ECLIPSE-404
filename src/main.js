@@ -1,3 +1,4 @@
+import { cases, houseGoal, investigate, settle } from './houses.js'
 import { director, available, echoes, unlockedSpells } from './echoes.js'
 import { travel, frontier } from './world.js'
 import { bells, vigils, ring } from './vigils.js'
@@ -52,6 +53,7 @@ const defaults = {
   mini: false,
   difficulty: 1,
   blade: false,
+  drag: false,
   subs: true,
 }
 const bindings = {
@@ -180,6 +182,9 @@ const gear = [
   'Vara del coro · ahuyenta|Choir staff · repels',
 ]
 const names = {
+  U: 'Registro|Record',
+  V: 'Testimonio sellado|Sealed testimony',
+  W: 'Juez de cera|Wax judge',
   P: 'Carta|Letter',
   R: 'El cuervo|The raven',
   H: 'Santuario|Sanctuary',
@@ -224,7 +229,7 @@ function options() {
     '%) contrast(' +
     o.contrast +
     '%)' +
-    (s?.eye ? ' hue-rotate(35deg) saturate(1.38)' : '')
+    (s?.eye && o.effects > 0 ? ' hue-rotate(35deg) saturate(1.38)' : '')
 }
 function save(n = 0) {
   if (s && !store.write(n, s)) {
@@ -278,7 +283,7 @@ function home() {
   page(
     'home',
     '',
-    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.6.0</span></footer>',
+    '<div class="minor">✧　 4 0 4 　✧</div><h1><span>THE LAST</span>ECLIPSE</h1><div class="subtitle">THE GODS BEYOND THE SUN</div><div class="sigil">☼</div><footer><span>ESTUDIO 404</span><span>β　0.7.0</span></footer>',
     [
       btn('Nueva partida|New game', () =>
         store.read(0)
@@ -364,7 +369,10 @@ function begin(data) {
   checkpoint = 0
   direct = director()
   act.h = 1.62
+  act.cast = 0
   act.attack = 0
+  act.whisper = false
+  act.fall = null
   act.haunt = 0
   combat = 0
   trigger = 0
@@ -386,7 +394,7 @@ function resume() {
   priorT = performance.now()
   audio.play(s.i + 1)
   notice('')
-  if (!usingPad)
+  if (!usingPad && !o.drag)
     try {
       canvas.requestPointerLock()?.catch(() => {})
     } catch {}
@@ -492,6 +500,7 @@ const preferences = [
     ['sens', 'Ratón|Mouse', [20, 35, 50, 70, 95]],
     ['pad', 'Mando|Gamepad', [20, 35, 50, 70, 95]],
     ['invert', 'Invertir Y|Invert Y'],
+    ['drag', 'Girar arrastrando|Drag to look'],
     ['blade', 'Arma visible|Show weapon'],
     ['music', 'Música|Music'],
     ['air', 'Ambiente|Ambience'],
@@ -606,6 +615,24 @@ function stateText() {
       ? s.dials.map((v, j) => name('ACD'[j]) + (v ? ' ✓' : ' ○')).join(' · ')
       : Math.min(3, s.stage) + ' / 3'
 }
+function houseLog() {
+  const n = s.houses[s.i],
+    c = cases[s.i]
+  return (
+    '<p><b>' +
+    tr(c[0]) +
+    ' · ' +
+    s.houses.filter((x) => x >= 4).length +
+    '/10</b><br>' +
+    tr(
+      'Al sur de la entrada, contrasta U y V ante el juez W. M permite marcar la ruta.|South of the entrance, compare U and V before judge W. Track the route with M.',
+    ) +
+    (n >= 4 || n & 1 ? '<br>U · ' + tr(c[1]) : '') +
+    (n >= 4 || n & 2 ? '<br>V · ' + tr(c[2]) : '') +
+    (n >= 4 ? '<br>✦ ' + tr(n === 4 ? 'Voz liberada|Voice freed' : 'Pasadizo abierto|Passage open') : '') +
+    '</p>'
+  )
+}
 function journal() {
   let b =
     '<div class="log"><b>' +
@@ -616,6 +643,7 @@ function journal() {
     (s.read ? line(2) + '<br>' + line(3) : tr('Acércate a la señal de oro.|Approach the golden sign.')) +
     '</p>' +
     stateText() +
+    (s.inside ? '' : houseLog()) +
     '<p>' +
     tr(
       'Testigos ocultos en I, III, V, VII y IX. Recoge una memoria en cada región antes de cruzar el umbral.|Witnesses hide in I, III, V, VII and IX. Find one memory per region before crossing the threshold.',
@@ -732,11 +760,11 @@ function routes() {
 }
 function mapPage() {
   let m = mapFor(s),
-    id = tracking || goal(s),
+    id = tracking || (s.y < -2.5 && s.houses[s.i] < 4 ? houseGoal(s) : goal(s)),
     a = '<div class="map">'
   for (let y = m.rows.length - 1; y >= 0; y--)
     for (let x = 0; x < 9; x++) {
-      let h = x === Math.round(s.x / 5) + 4 && y === Math.round(s.y / 5),
+      let h = x === Math.round(s.x / 5) + 4 && y === Math.round(s.y / 5) + m.offset,
         t = m.rows[y][x]
       a +=
         '<i class="' +
@@ -766,6 +794,8 @@ function mapPage() {
         track(vigils[s.i][1][s.beat]),
       ),
     )
+  if (!s.inside)
+    items.push(btn('✦ ' + tr(cases[s.i][0]) + ' · ' + name(houseGoal(s)), () => track(houseGoal(s))))
   if (!s.inside) items.push(btn('Senda del bronce · H|Bronze road · H', routes))
   for (let k of 'HLTP') if (m.sites[k]) items.push(btn('◇ ' + name(k), () => track(k)))
   page('map', line(0), a, [...items, ret(resume)], resume, '↑ N　·　' + tr('Fijar destino|Track destination'))
@@ -839,6 +869,17 @@ function addInk(n) {
   s.ink = clamp(s.ink + n, 0, 100)
 }
 function hint() {
+  if (!s.inside && (s.y < -2.5 || ('UVW'.includes(tracking) && tracking))) {
+    tracking = houseGoal(s)
+    return notice(
+      tr(cases[s.i][0]) +
+        ' · ' +
+        name(tracking) +
+        ' · ' +
+        tr('J para revisar las pruebas|J to review evidence'),
+      5500,
+    )
+  }
   if (s.open && !s.songs.includes(s.i)) {
     notice(
       stateText() +
@@ -858,6 +899,104 @@ function hint() {
     7500,
   )
 }
+function hearing(id) {
+  const i = s.i,
+    c = cases[i],
+    n = s.houses[i]
+  if (id !== 'W') {
+    investigate(s, id)
+    tracking = houseGoal(s)
+    audio.sound(id === 'U' ? 'gate' : 'ghost', id === 'U' ? -0.55 : 0.55)
+    save()
+    return dialog(c[0], tr(c[id === 'U' ? 1 : 2]) + '<br>◇ ' + name(tracking))
+  }
+  if (n === 4)
+    return dialog(
+      c[0],
+      'El juez se ha quedado sin voz. La criatura ha dejado el camino.|The judge has lost his voice. The creature has left the road.',
+    )
+  if (n === 5)
+    return dialog(
+      c[0],
+      'La cera se abre sobre una escalera. Al fondo reconoces una memoria.|The wax splits above a staircase. A memory waits below.',
+      [
+        btn('Cruzar hacia L|Cross to L', () => {
+          const q = mapFor(s).sites.L
+          for (const [x, y] of [
+            [0, -1.7],
+            [1.7, 0],
+            [-1.7, 0],
+            [0, 1.7],
+          ]) {
+            if (clear(s, q.x + x, q.y + y)) {
+              s.x = q.x + x
+              s.y = q.y + y
+              s.a = Math.atan2(-x, -y)
+              s.pitch = 0
+              tracking = 'L'
+              save()
+              audio.sound('gate')
+              resume()
+              return
+            }
+          }
+          resume()
+        }),
+        ret(resume),
+      ],
+    )
+  if (n !== 3) {
+    tracking = houseGoal(s)
+    return dialog(
+      c[0],
+      tr(
+        '«Solo declaro ante dos testigos. Trae el registro y la declaración sellada».|“I need two witnesses. Bring the record and the sealed testimony.”',
+      ) +
+        '<br>◇ ' +
+        name(tracking),
+    )
+  }
+  function choose(value) {
+    if (!settle(s, value)) return resume()
+    if (value === 4) mob = null
+    save()
+    audio.sound('bell')
+    if (value === 5) return hearing('W')
+    dialog(
+      c[0],
+      'El juez exhala. Una figura se deshace al otro lado de la puerta. −12 corrupción.|The judge exhales. Across the threshold a figure dissolves. −12 corruption.',
+    )
+  }
+  function answer(j) {
+    if (investigate(s, 'W', j) !== 'solved')
+      return dialog(
+        c[0],
+        tr('«No encaja. Lee ambas declaraciones».|“That does not fit. Read both statements.”') + houseLog(),
+        [btn('Volver a declarar|Try again', () => hearing('W')), ret(resume)],
+      )
+    dialog(
+      c[0],
+      '«Tendré que usar la voz de alguien para abrirte el paso». La cera tibia conserva las huellas de Iria. Elige una vez.|“I must use someone’s voice to open your way.” Warm wax bears Iria’s fingerprints. Choose once.',
+      [
+        btn(
+          'Liberar la voz · disipa al enemigo y −12 corrupción|Free the voice · banish foe and −12 corruption',
+          () => choose(4),
+        ),
+        btn('Sellar la voz · atajo a L y +1 bálsamo|Bind the voice · shortcut to L and +1 balm', () =>
+          choose(5),
+        ),
+        ret(resume),
+      ],
+    )
+  }
+  page(
+    'dialog',
+    c[0],
+    houseLog() + '<b>' + tr(c[3]) + '</b>',
+    [...c[4].map((a, j) => btn(a, () => answer(j))), ret(resume)],
+    resume,
+  )
+}
 function interact() {
   const t = nearby()
   if (!t) {
@@ -870,6 +1009,7 @@ function interact() {
     i = s.i,
     j = 'ACD'.indexOf(id)
   if (id === tracking) tracking = ''
+  if ('UVW'.includes(id)) return hearing(id)
   if ('123'.includes(id)) {
     let [title, seq, lore] = vigils[i],
       result = ring(s, id)
@@ -928,7 +1068,20 @@ function interact() {
           tr(region[i - 1][6 + s.votes[i - 1]]) +
           '</p>'
         : ''
-    dialog(name(id), line(2) + '<br><br><b>' + line(3) + '</b>' + memory)
+    dialog(
+      name(id),
+      line(2) +
+        '<br><br><b>' +
+        line(3) +
+        '</b>' +
+        memory +
+        (s.houses[i] >= 4
+          ? ''
+          : '<br><br>✦ ' +
+            tr(cases[i][0]) +
+            ' · ' +
+            tr('Al sur de la entrada · M para marcar|South of the entrance · M to track')),
+    )
     return
   }
   if (id === 'P') {
@@ -1114,7 +1267,6 @@ function interact() {
     resume()
     if (i === 0 && id === 'A') {
       act.haunt = 4
-      direct = director()
       audio.sound('ghost', -0.7)
       dialog(
         'La décima tumba|The tenth grave',
@@ -1182,6 +1334,14 @@ function finish(i) {
     ends[i][0],
     '<p>' +
       tr(ends[i][1]) +
+      (s.houses.some((n) => n >= 4)
+        ? '<br>' +
+          tr(
+            s.houses.filter((n) => n === 4).length > s.houses.filter((n) => n === 5).length
+              ? 'Los liberados acuden al entierro. Cada uno pronuncia una sílaba de mi nombre.|The freed come to the burial. Each speaks a syllable of my name.'
+              : 'Los jueces siguen hablando bajo tierra. Iria cierra la última trampilla con el pie.|The judges still speak underground. Iria kicks the last trapdoor shut.',
+          )
+        : '') +
       (s.atlas.echoes.length === 9
         ? tr(
             '<br>En la cocina, Iria apaga de un soplo las nueve velas. Me ofrece el trozo de tarta con la flor de azúcar. Esta vez lo parto en dos.|<br>In the kitchen Iria blows out all nine candles. She offers me the slice with the sugar flower. This time I cut it in half.',
@@ -1221,7 +1381,7 @@ function spawn() {
   let i = s.i,
     q = mapFor(s).sites.C
   mob =
-    s.slain.includes(i) || s.inside
+    s.slain.includes(i) || s.houses[i] === 4 || s.inside
       ? null
       : {
           x: q.x,
@@ -1252,11 +1412,21 @@ function enemy(dt, sprint, crouch) {
     s.seen.push(s.i)
     notice(tr(foes[s.i]) + ' · ' + tr(styles[b.style]), 3500)
   }
+  if (s.i === 3 && sprint && hears && d > 4 && b.lure <= 0 && b.alert <= 0) {
+    b.bait = { x: s.x, y: s.y }
+    b.lure = 1.5
+  }
+  if (s.i === 7 && crouch && !s.eye && d > 2 && b.lure <= 0 && dist(b, b.home) < 2) {
+    b.alert = 0
+    b.hidden = true
+    b.timer = Math.max(0.35, b.timer)
+    return
+  }
   if (s.i === 4 && hears && !sees && b.alert <= 0 && b.lure <= 0) {
     b.bait = { x: s.x, y: s.y }
     b.lure = 3
   }
-  if (s.i === 9 && s.eye && sees) {
+  if (s.i === 9 && s.eye && sees && b.lure <= 0) {
     b.alert = 4
     b.last = { x: s.x, y: s.y }
   }
@@ -1271,7 +1441,7 @@ function enemy(dt, sprint, crouch) {
     return
   }
   if (s.i === 5 && s.eye && sees) ((b.lure = 1), (b.bait = b.home))
-  if (s.i === 8 && s.ink > 50 && sees) {
+  if (s.i === 8 && s.ink > 50 && sees && b.lure <= 0) {
     b.alert = 5
     b.last = { x: s.x, y: s.y }
   }
@@ -1309,7 +1479,8 @@ function enemy(dt, sprint, crouch) {
     }
   }
   let dest = b.lure > 0 ? b.bait : b.alert > 0 ? b.last : b.home
-  if (b.alert <= 0 && b.style === 1) dest = { x: b.home.x + Math.sin(s.time) * 1.78, y: b.home.y }
+  if (b.alert <= 0 && b.style === 1 && b.lure <= 0)
+    dest = { x: b.home.x + Math.sin(s.time) * 1.78, y: b.home.y }
   if (!sight(s, b, dest)) {
     const key = [s.open, s.stage, ...[b.x, b.y, dest.x, dest.y].map((v) => Math.round(v / 5))].join(':')
     if (b.route !== key || s.time >= b.until) {
@@ -1345,6 +1516,7 @@ function strike(type) {
       if (s.hp >= 100) return notice('Salud completa|Full health')
       s.hp = Math.min(100, s.hp + 30)
     } else ward = 10
+    act.cast = 1
     s.st -= 28
     combat = 1
     addInk(8)
@@ -1375,6 +1547,7 @@ function strike(type) {
     notice(tr(foes[s.i]) + '　' + Math.max(0, mob.hp), 800)
     if (mob.hp <= 0) {
       s.slain.push(s.i)
+      act.fall = { x: mob.x, y: mob.y, left: 0.75 }
       mob = null
       save()
       audio.sound('low')
@@ -1410,6 +1583,7 @@ function action(k) {
     mob.bait = { x: s.x + Math.sin(s.a) * 6, y: s.y + Math.cos(s.a) * 6 }
     if (!clear(s, mob.bait.x, mob.bait.y, false)) mob.bait = mob.home
     audio.sound('bell', 0.8)
+    if (o.subs) notice('Señuelo · 6 s|Decoy · 6 s', 1300)
   }
   if (['hit', 'heavy', 'spell'].includes(k)) strike(k)
 }
@@ -1422,7 +1596,9 @@ function update(dt) {
 
   combat -= dt
   trigger -= dt
+  if (act.fall && (act.fall.left -= dt) <= 0) act.fall = null
   if (mob) mob.hit = Math.max(0, (mob.hit || 0) - dt)
+  act.cast = Math.max(0, act.cast - dt * 1.7)
   act.attack = Math.max(0, act.attack - dt * 3)
   act.haunt = Math.max(0, act.haunt - dt)
   const down = (k) => key.has(bind[k]),
@@ -1458,7 +1634,21 @@ function update(dt) {
     save()
     checkpoint = 0
   }
-  const event = direct(s, dt, moving, mob?.alert > 0 || combat > 0 || act.haunt > 0 || nearby()?.id === 'H')
+  if (s.y < -2.5 && s.houses[s.i] === 3 && !act.whisper && dist(s, mapFor(s).sites.W) < 7) {
+    act.whisper = true
+    audio.sound('ghost', 0.42)
+    if (o.subs)
+      notice(
+        'El juez susurra las últimas palabras de ambos testigos.|The judge whispers the last words of both witnesses.',
+        3800,
+      )
+  }
+  const event = direct(
+    s,
+    dt,
+    moving,
+    s.y < -2.5 || mob?.alert > 0 || combat > 0 || act.haunt > 0 || nearby()?.id === 'H',
+  )
   if (event) {
     const { kind, pan } = event
     act.haunt = kind === 2 ? 0 : kind === 1 ? 5 : 3.6
@@ -1578,6 +1768,7 @@ canvas.addEventListener('mousedown', (e) => {
   else if (document.pointerLockElement === canvas) action('hit')
   else {
     lookDrag = true
+    if (o.drag) return
     try {
       canvas.requestPointerLock()?.catch(() => {})
     } catch {}
@@ -1624,7 +1815,7 @@ addEventListener('pagehide', () => {
 })
 function draw() {
   const m = mapFor(s),
-    id = tracking || goal(s),
+    id = tracking || (s.y < -2.5 && s.houses[s.i] < 4 ? houseGoal(s) : goal(s)),
     target = m.sites[id] || m.sites.R,
     near = nearby()
   const routeId = [s.i, s.inside, s.open, s.stage, id, Math.round(s.x / 5), Math.round(s.y / 5)].join(':')
@@ -1673,11 +1864,15 @@ function draw() {
       : '<small>' +
         num(s.i) +
         ' · ' +
-        line(0) +
+        (s.y < -2.5 ? tr(cases[s.i][0]) : line(0)) +
         '</small><br>' +
         name(id) +
         (needsEye(s, id) && !s.eye ? ' · ' + tr('Abre el Ojo|Open the Eye') : '') +
-        (s.read && (!s.open || (tracking && '123'.includes(tracking))) ? '<br>' + stateText() : '')
+        ('UVW'.includes(id)
+          ? '<br>' + tr('Contrasta U y V · J para leer|Compare U and V · J to read')
+          : s.read && (!s.open || (tracking && '123'.includes(tracking)))
+            ? '<br>' + stateText()
+            : '')
     let bar = (n, c) => '<i><u style="width:' + n + '%;background:' + c + '"></u></i>'
     $('meters').innerHTML = o.mini
       ? ''
