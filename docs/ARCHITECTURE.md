@@ -1,3 +1,13 @@
+# Distritos del norte · 0.9
+
+src/hours.js contiene los mapas, peticiones, pistas, soluciones y reglas. En v3 se añaden hours y hunted. Cada estado vale 0 al inicio, 1 tras J, 2 con F, 3 con S, 4 con ambas, 5 si se comparte la hora o 6 si se conserva. Los votos anteriores permiten continuar. Dos enemigos independientes alternan al pasar 67,5 m. Al recargar se reconstruyen los vivos. El cazador desaparece al resolver la hora incluso sin combate.
+
+src/hunter.js crea una SkinnedMesh con 17 huesos y pesos dobles en las articulaciones. La distancia recorrida gobierna el paso. La postura combina respiración, preparación, ataque, impacto, miedo y caída. La escena libera el esqueleto al cambiar de región.
+
+src/weather.js muestrea seis puntos entre cámara y superficies opacas en los materiales Lambert de los escenarios. Usa altura, densidad y bandas de luz procedurales. Las partículas giran con el viento y se desactivan con movimiento reducido. Los reflejos del cielo y del disco solar sobre el agua en I y VI son analíticos. No incluyen personajes ni geometría reflejada.
+
+---
+
 # Arquitectura y migración
 Se auditó FOUNDATION 0.1.0 antes de modificar el proyecto. El archivo world.mjs definía 15 × 11 celdas, colisiones por ejes y tres interacciones. El dibujo por columnas de game.js no podía representar las alturas, perspectivas ni mallas requeridas. El test original pasó. Esta versión conserva la intención y la secuencia de descubrimiento. El guardado original sigue bajo eclipse-save y queda intacto. No hay conversión automática entre mapas incompatibles.
 

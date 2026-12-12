@@ -1,9 +1,19 @@
 # THE LAST ECLIPSE — 404
-## The Gods Beyond the Sun · 0.8.0 beta 1
+## The Gods Beyond the Sun · 0.9.0 beta 1
 
 Aventura gótica en primera persona para un jugador. A los 317 años del último amanecer, un cuervo deja un anillo en la ventana de Aldren Voss. Nueve cuerpos llevan la misma inscripción. Tu tarea es averiguar qué mantienen cerrado.
 
 [Jugar en el navegador](https://ivan7800.github.io/THE-LAST-ECLIPSE-404/) · [HTML sin conexión](https://github.com/ivan7800/THE-LAST-ECLIPSE-404/raw/main/THE-LAST-ECLIPSE-404-beta.html) · [Paquete web](https://github.com/ivan7800/THE-LAST-ECLIPSE-404/raw/main/THE-LAST-ECLIPSE-404-web.zip) · [Sumas de verificación](SHA256SUMS)
+
+## Las horas huecas · 0.9.0 beta 1
+
+La campaña incorpora diez distritos al norte de los tronos. Cuando se abra la reja, rodea al guardián y cruza a pie bajo el aro de X. Busca el libro J. Compara una huella con el Ojo cerrado y otra con el Ojo abierto. En la cerradura Y deduce qué sucedió y elige para quién será la hora recuperada. La salida te devuelve al trono para tomar la decisión original.
+
+![Los diez distritos del norte](art/hours.jpg)
+
+Cinco cazadores con animación esquelética acechan en los nuevos distritos. El diario recoge sus reacciones. La lluvia y la ceniza se activan desde Medio. Alto y Ultra añaden bruma de densidad variable. Si ya votaste en una región antigua, puedes continuar por X sin repetir el tramo. Exporta tus partidas antes de cambiar de versión.
+
+[Ver cazadores](art/hunters.jpg) · [Informe de pruebas](docs/QA_REPORT.md) · [Estado de los objetivos](docs/ACCEPTANCE_MATRIX.md)
 
 ## Las terrazas del eclipse · 0.8.0 beta 1
 
@@ -77,6 +87,7 @@ python3 -m playwright install chromium
 python3 tests/smoke.py
 python3 tests/run.py
 python3 tests/terraces.py
+python3 tests/north.py
 python3 tests/recovery.py
 python3 tests/profiles.py
 python3 tests/cache.py

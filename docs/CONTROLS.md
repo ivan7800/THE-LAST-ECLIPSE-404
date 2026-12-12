@@ -1,3 +1,9 @@
+# Las horas huecas
+
+Al abrir la reja y llegar al trono B, rodéalo y camina bajo X. J en el mapa indica el libro de peticiones. Interactúa con E o A del mando. La tecla J abre el diario. Cierra el Ojo para F, ábrelo para S con Q o Y del mando. H recuerda el objetivo. M permite escoger la otra huella. Y en el mapa es la cerradura. Selecciona la respuesta, el destino de la hora y el regreso al trono. Puedes reintentar sin coste.
+
+---
+
 # Controles iniciales
 |Acción|Teclado y ratón|Mando estándar|
 |---|---|---|

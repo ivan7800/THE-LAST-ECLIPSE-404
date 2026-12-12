@@ -1,3 +1,11 @@
+# Las horas huecas · 0.9.0 beta 1
+
+Se amplía cada región con una petición, dos huellas, una deducción y una decisión. Hay 278 celdas adicionales en diez trazados. Compartir la hora baja seis puntos la corrupción y reduce un 27 % la velocidad del siguiente cazador. Guardarla recupera hasta 30 PS y un bálsamo. La última afecta al epílogo. Se conservan los cinco desenlaces.
+
+Los cinco cazadores nuevos tienen un esqueleto de 17 huesos y una malla ponderada por criatura. Los personajes anteriores conservan sus animaciones propias. La nueva bruma, la precipitación y los reflejos se adaptan al perfil. Se mantiene la beta a falta de evaluación artística, duración humana y pruebas de hardware.
+
+---
+
 # 0.8.0 beta 1 · Las terrazas del eclipse
 
 Base 75554a1 de main. Rama work/starways. La hoja de ruta sigue abierta. Consultar [matriz](ACCEPTANCE_MATRIX.md), [pruebas](QA_REPORT.md) y [mediciones](PERFORMANCE_REPORT.md). Priorizar sesiones sin guía, estabilidad en GPU, animación de personajes y variedad de las estaciones principales. Verificar el SHA desplegado en Actions antes de distribuir.
