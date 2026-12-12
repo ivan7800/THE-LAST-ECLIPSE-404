@@ -21,3 +21,9 @@ src/echoes.js agrupa los textos de Iria, la disponibilidad de hechizos y el dire
 src/houses.js contiene los diez planos, casos en dos idiomas y transiciones. El índice de fila se ajusta con offset sin modificar coordenadas antiguas. La misma función de ocupación alimenta las colisiones, el mapa y las rutas. El arreglo houses guarda un entero por región. El valor cero inicia el caso, 1 y 2 identifican la primera prueba, 3 habilita el juicio, 4 y 5 cierran el caso. La carga de una partida v3 antigua asigna diez ceros. El juego anterior desconoce este campo. Exporta una copia antes de actualizar.
 
 Las paredes, suelos, libros, relieves y objetos de cada sala se agrupan con las instancias estáticas del paisaje. El juez usa una jerarquía móvil con cabeza, corona y sello. Solo se muestra en proximidad. La lógica de combate y las pantallas siguen concentradas en main.js.
+
+## 0.8 · Terrazas
+
+src/terraces.js mantiene los planos, los textos bilingües y las condiciones de interacción. Los planos se incorporan antes de las casas y el desplazamiento del mapa conserva las coordenadas históricas. La transición de −27,5 a −32,5 m eleva tres metros la cámara. El interior del cuadro queda aislado. La cámara interpola el recorrido sobre los escalones. Los puntos de ruta del Ojo usan la misma altura.
+
+El vector global trials guarda el número de pasos válidos de cada rito. Una partida v3 sin el vector recibe diez ceros. Se rechazan longitudes y pasos imposibles y avances sin sentencia. El veredicto permanece inmutable. El último paso habilita un descenso reutilizable por el mismo mecanismo de comprobación de destino que el atajo W a L. Los enemigos mantienen la preparación del ataque en memoria local. La carga reinicia la preparación.

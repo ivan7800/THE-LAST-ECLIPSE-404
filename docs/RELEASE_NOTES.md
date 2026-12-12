@@ -1,3 +1,13 @@
+# 0.8.0 beta 1 · Las terrazas del eclipse
+
+Diez desvíos al sur de las casas, tres altares por región y escenas opcionales en los cinco epílogos. Cambian los avisos enemigos, la respuesta de la guardia, el director y el detalle de la vegetación. La ruta principal conserva sus requisitos. El portátil y el ZIP web están en la raíz junto a SHA256SUMS. La primera carga de la PWA necesita red. Cierra las pestañas de la versión antigua y vuelve a entrar para aplicar la actualización. Comprueba 0.8.0 en el menú.
+
+Se aceptan partidas v3 de 0.6 y 0.7. Una partida regrabada en 0.8 incorpora datos que las versiones antiguas rechazan. Conserva una exportación original. La duración y el rendimiento en GPU quedan pendientes.
+
+---
+
+## Archivo de versiones anteriores
+
 # Beta 0.4.0 · The Gods Beyond the Sun
 Campaña breve y cerrada de diez regiones para un jugador. Se distribuye como HTML portátil y web instalable. Las diez figuras principales se abordan mediante investigación y decisiones. El combate opcional incluye tres armas, tres hechizos, distracciones, bloqueo y esquiva. La selección de finales depende de las voces, la corrupción, las memorias y los testigos. Hay cinco historias epistolares y dos idiomas.
 

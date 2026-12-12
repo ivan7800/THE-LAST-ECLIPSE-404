@@ -1,9 +1,19 @@
 # THE LAST ECLIPSE — 404
-## The Gods Beyond the Sun · 0.7.0 beta 1
+## The Gods Beyond the Sun · 0.8.0 beta 1
 
 Aventura gótica en primera persona para un jugador. A los 317 años del último amanecer, un cuervo deja un anillo en la ventana de Aldren Voss. Nueve cuerpos llevan la misma inscripción. Tu tarea es averiguar qué mantienen cerrado.
 
-![Menú del juego](art/menu.jpg)
+[Jugar en el navegador](https://ivan7800.github.io/THE-LAST-ECLIPSE-404/) · [HTML sin conexión](https://github.com/ivan7800/THE-LAST-ECLIPSE-404/raw/main/THE-LAST-ECLIPSE-404-beta.html) · [Paquete web](https://github.com/ivan7800/THE-LAST-ECLIPSE-404/raw/main/THE-LAST-ECLIPSE-404-web.zip) · [Sumas de verificación](SHA256SUMS)
+
+## Las terrazas del eclipse · 0.8.0 beta 1
+
+Después de resolver una casa, busca la escalera sur. En M puedes marcar la terraza. J muestra la inscripción y H ofrece una pista. Si vuelves a pulsar H en el mismo paso, recibirás una indicación precisa. Los diez ritos opcionales abren bajadas al santuario. Los veredictos de la última casa cambian el orden de su rito.
+
+Los enemigos avisan antes de golpear. Durante el aviso puedes alejarte, cubrirte o interrumpir el ataque con un golpe fuerte. El juego conserva el formato de guardado v3. Exporta una copia antes de alternar versiones, las antiguas desconocen los campos nuevos.
+
+![Diez vistas del juego desde la escalera sur, de I a X por filas](art/terraces.jpg)
+
+[Qué se ha comprobado](docs/ACCEPTANCE_MATRIX.md) · [Mediciones](docs/PERFORMANCE_REPORT.md) · [Límites](docs/KNOWN_ISSUES.md)
 
 ## Los jueces de cera · 0.7.0 beta 1
 
@@ -53,6 +63,7 @@ Se probó Node 24.24.0. Desde la raíz ejecuta los comandos en orden.
 npm ci
 npm test
 npm run build
+python3 scripts/webzip.py
 python3 scripts/serve.py
 ```
 
@@ -65,6 +76,9 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/smoke.py
 python3 tests/run.py
+python3 tests/terraces.py
+python3 tests/recovery.py
+python3 tests/profiles.py
 python3 tests/cache.py
 python3 tests/portable.py
 python3 tests/perf.py

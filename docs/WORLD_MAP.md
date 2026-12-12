@@ -33,3 +33,20 @@ Las casas ocupan cinco filas al sur del origen, de −5 a −25 m. Se accede a p
 |8|La cocina de las viudas|10, -15|-15, -20|-5, -25|
 |9|El archivo del cielo|-15, -20|15, -20|0, -25|
 |10|El dormitorio del sol|-15, -15|15, -15|0, -15|
+
+## Terrazas a tres metros de altura · 0.8
+
+La escalera se abre al sur de la casa. Los altares habilitan el descenso directo a H tras el rito.
+
+|Región|Rito|Escalera|K|N|Z|
+|---|---|---|---|---|---|
+|1|El segundo entierro|0, -30|-10, -35|10, -35|0, -45|
+|2|Un pulmón prestado|5, -30|-15, -40|-5, -50|15, -40|
+|3|El cuadrante|0, -30|-15, -45|-5, -35|0, -45|
+|4|La posta ciega|5, -30|0, -35|-15, -45|15, -40|
+|5|Punto de sombra|0, -30|15, -35|0, -50|-15, -40|
+|6|La otra orilla|0, -30|5, -50|-10, -45|15, -35|
+|7|El reverso|0, -30|-15, -35|15, -35|0, -45|
+|8|Dos platos|0, -30|-15, -45|-5, -35|15, -45|
+|9|Firma del cielo|0, -30|5, -50|15, -35|-10, -35|
+|10|La cinta que falta|0, -30|-5, -35|5, -35|0, -50|

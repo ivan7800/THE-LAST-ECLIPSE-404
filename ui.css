@@ -369,18 +369,19 @@ kbd {
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  font: 0.72em Georgia;
+  font: bold 0.78em Georgia;
   color: #e3c28f;
 }
 .map .tile {
   background: #374144;
 }
 .map .here {
-  background: #9e482d;
+  background: #883b23;
   color: white;
 }
 .map .there {
-  background: #8c713d;
+  background: #604412;
+  outline: 2px solid #ffd787;
   color: white;
 }
 body.still * {

@@ -84,6 +84,8 @@ window.qa = {
     mob.y = s.y + 1.1
     mob.timer = 0
     enemy(0.01, false, false)
+    if (s.hp !== 100) throw Error('early damage')
+    windup()
     let low = s.hp
     heal()
     combat = 0
@@ -184,6 +186,7 @@ window.qa.returns = function () {
   mob.fear = 0
   mob.timer = 0
   enemy(0.01, false, false)
+  windup()
   if (s.hp !== 85 || !validate(s)) throw Error('death')
   return [s.i, s.stage, s.atlas.echoes, s.hp]
 }
@@ -227,11 +230,22 @@ window.qa.field = function () {
   for (const d of [1, 2]) {
     place(0, d)
     enemy(0.02, false, false)
+    windup()
     if (s.hp !== (d === 1 ? 86 : 74)) throw Error('damage ' + d)
     action('lure')
     enemy(0.05, false, false)
     if (mob.lure <= 0) throw Error('decoy')
   }
+  place(0)
+  enemy(0.02, false, false)
+  act.block = true
+  windup()
+  if (s.hp !== 97 || s.st !== 90) throw Error('guard')
+  place(0)
+  enemy(0.02, false, false)
+  s.y = -2
+  enemy(0.05, false, false)
+  if (mob.wind || s.hp !== 100) throw Error('evade')
   place(2)
   s.eye = true
   enemy(0.01, false, false)
@@ -256,4 +270,51 @@ window.qa.field = function () {
   o.drag = true
   this.shot()
   return true
+}
+function windup() {
+  if (!mob.wind || s.hp <= 0) throw Error('missing warning')
+  for (let n = 0; n < 17 && mob.wind; n++) enemy(0.05, false, false)
+}
+window.qa.deck = function (i, q) {
+  o.lang = i % 2
+  this.house(i, q)
+  this.verdict()
+  walk(s, 'Z')
+  const stairs = mapFor(s).tiles.find((t) => t.y === -30)
+  s.x = stairs.x
+  s.y = -32.7
+  s.pitch = 0.14
+  s.a = Math.PI
+  if (!clear(s, s.x, s.y)) throw Error('stairs')
+  return this.shot()
+}
+window.qa.rite = function () {
+  const i = s.i
+  for (const step of sequence(s)) {
+    walk(s, step[0])
+    hint()
+    hint()
+    if (tracking !== step[0]) throw Error('hint')
+    const g = step.slice(1)
+    s.eye = g === 'eye'
+    if (g === 'back') s.a += Math.PI
+    if (g === 'east') s.a = Math.PI / 2
+    if (g === 'south') s.a = Math.PI
+    if (g === 'north') s.a = 0
+    if (g === 'west') s.a = -Math.PI / 2
+    s.pitch = g === 'up' ? 0.8 : g === 'down' ? -0.8 : 0
+    if (g === 'guard') key.add(bind.block)
+    if (g === 'kneel') key.add(bind.sneak)
+    for (let n = 0; n < 6; n++) update(0.05)
+    const before = s.trials[i]
+    action('use')
+    if (s.trials[i] !== before + 1 || !validate(s)) throw Error('gesture ' + i + ' ' + step)
+    buttons()[0].click()
+    if (!active || !validate(s)) throw Error('resume')
+    begin(store.read(0))
+    if (s.trials[i] !== before + 1) throw Error('reload')
+  }
+  if (nearby()?.id !== 'H') throw Error('shortcut')
+  o.lang = 0
+  return s.trials[i]
 }

@@ -1,3 +1,23 @@
+# Verificación local de 0.8.0 beta 1
+
+Se partió de main 75554a1, sin etiquetas observadas. Se revisaron dependencias, recursos, licencias y el flujo de Pages. Se abrió la versión pública 0.7.0 en Chromium, con partida nueva, mapa y continuar sin red. En la copia inicial pasaron 11 grupos Node, el recorrido de campaña y el perfilado. La revisión de render.js mostró que al desaparecer mob se ocultaba de inmediato la figura que debía caer. Se preserva ahora durante los 0,75 s de caída. La prueba de combate comprueba la derrota lógica. Falta inspección animada cuadro a cuadro.
+
+|Comando|Cobertura local|
+|---|---|
+|npm test|13 grupos. Incluye muestras de navegador de 0.6 y 0.7, migración, corrupción, recorridos por los tres altares de las diez regiones y viaje con ritos a medias.|
+|python tests/run.py|Cinco finales, casas, vigilias, cuervo, vuelta a la catedral, combate, muerte, guardia, evasión, señuelo, sigilo, arrastre y pausa con mando simulado.|
+|python tests/terraces.py|Diez juicios, pistas, gestos, recarga tras cada paso y llegada a H. El arnés usa rutas con colisión hasta los altares y fija la cámara para las vistas. Las soluciones se leen del juego, lo que deja su comprensión pendiente de jugadores.|
+|python tests/smoke.py y python tests/recovery.py|Movimiento, idioma, teclado, caché local, exportación e importación, archivo inválido y copia. Menú observado en 390 × 844, 960 × 540, 1280 × 800 y 1920 × 1080.|
+|python tests/cache.py y python tests/portable.py|Cambio de caché, conservación de caché ajena, HTML sin red y avance del audio.|
+|python tests/profiles.py|Tres regiones por cinco perfiles y recuperación del contexto WebGL.|
+|npm run build y python scripts/webzip.py|Dos compilaciones, comparación de SHA-256, CRC y contenido contra dist.|
+
+Las [capturas](../art/terraces.jpg) se leen por filas de izquierda a derecha, regiones I a X. Ventana de 1280 × 720. Columna izquierda en Ultra y español. Derecha en Retro e inglés con búfer de 540 × 303, efectos a cero y reducción de movimiento y destellos. Las imágenes antiguas se mantienen como registro histórico. La ejecución local usa Chromium sin pantalla y SwiftShader. No hay telemetría de participantes.
+
+---
+
+## Archivo de versiones anteriores
+
 # Verificación · 11 de diciembre de 2026
 ## Resultados reproducibles
 Se auditó FOUNDATION y se ejecutó el test original correctamente. Para la beta se utilizaron Node 24.24.0, Python 3, Playwright y Chromium 158 en Linux. Una segunda instalación en directorio limpio con npm ci --offline, aprovechando la caché local, superó las pruebas. Las dos compilaciones produjeron directorios dist y HTML portátiles idénticos byte a byte.

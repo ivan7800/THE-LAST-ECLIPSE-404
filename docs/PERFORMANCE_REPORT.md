@@ -1,3 +1,33 @@
+# Beta 0.8.0 · Comparación con 0.7.0
+
+Debian 13 x86-64, CPU expuesta AMD EPYC 9V74, aproximadamente 9,15 GiB de RAM disponible al consultar el entorno de 0.8. Chromium 158.0.8127.0 sin pantalla, ANGLE Vulkan sobre SwiftShader. Sin GPU física expuesta. Las ejecuciones se hicieron en dos instancias del mismo tipo. La carga de máquina, el arranque en frío de I Retro y el orden fijo de los perfiles limitan la comparación.
+
+Ejecutar `python tests/profiles.py` tras compilar cada versión. Ventana de 1280 × 720, resolución interna en la tabla. Dos cuadros quietos, dos avanzando 0,75 m y girando 0,13 radianes en cada paso. Medias en ms desde el comienzo del dibujo hasta leer un píxel. Llamadas y triángulos del primer cuadro. Carga desde el inicio de la región hasta sincronizar la primera imagen. Muestras breves con espera de lectura, insuficientes para estimar FPS sostenidos. [Datos 0.7](evidence/profiles-07-comparison.jsonl) · [Datos 0.8](evidence/profiles-08-comparison.jsonl). Cada fila de frames guarda envío CPU, total sincronizado, llamadas y triángulos.
+
+|Región|Perfil|Búfer|Carga 0.8|Quieto 0.7 → 0.8|Avance 0.7 → 0.8|Llamadas 0.8|Triángulos 0.7 → 0.8|
+|---|---|---|---:|---:|---:|---:|---:|
+|I Bosque|Retro|540 × 303|1140|60.9 → 62.2|59.6 → 50.8|134|31322 → 29242|
+|I Bosque|Bajo|850 × 478|194|114.2 → 115.3|116.3 → 123.5|138|64160 → 53323|
+|I Bosque|Medio|1280 × 720|297|278.1 → 255.3|249.7 → 247.5|229|92986 → 78605|
+|I Bosque|Alto|1280 × 720|743|373.1 → 318.2|439.8 → 434.6|231|133071 → 112632|
+|I Bosque|Ultra|1280 × 720|400|373.9 → 324.9|407.4 → 349.0|232|133073 → 113558|
+|VI Océano|Retro|540 × 303|286|29.4 → 29.1|24.5 → 24.3|127|11830 → 13162|
+|VI Océano|Bajo|850 × 478|81|46.3 → 41.1|42.9 → 42.2|132|13228 → 14560|
+|VI Océano|Medio|1280 × 720|100|93.3 → 97.9|92.3 → 86.4|271|19092 → 20424|
+|VI Océano|Alto|1280 × 720|402|150.4 → 132.8|139.2 → 136.8|273|43396 → 46252|
+|VI Océano|Ultra|1280 × 720|158|121.3 → 125.2|142.3 → 131.6|274|43398 → 46254|
+|IX Firmamento|Retro|540 × 303|255|28.5 → 27.9|27.2 → 24.9|112|10542 → 11306|
+|IX Firmamento|Bajo|850 × 478|80|57.4 → 46.2|52.2 → 41.6|148|14018 → 14782|
+|IX Firmamento|Medio|1280 × 720|109|92.3 → 97.2|89.6 → 97.5|253|19246 → 20010|
+|IX Firmamento|Alto|1280 × 720|421|132.9 → 124.4|133.6 → 143.0|255|40814 → 44578|
+|IX Firmamento|Ultra|1280 × 720|179|128.5 → 130.3|157.0 → 130.3|256|40816 → 44580|
+
+El bosque concentraba el mayor número de triángulos. Simplificar las ramas interiores, limitar hierba distante y descartar instancias pequeñas fuera de cámara a más de 40 m en Alto y Ultra rebajó la geometría del bosque en todos los perfiles. En Medio pasó de 92 986 a 78 605 triángulos. La geometría inicial creció en VI y IX. En IX Medio el tiempo en movimiento empeoró de 89,6 a 97,5 ms. Queda por aislar el coste de los lotes pequeños y los nuevos horizontes. La pérdida de contexto simulada terminó con contexto recuperado, código WebGL 0 y 256 llamadas. Falta perfilar sesiones largas, memoria de vídeo y percentiles en hardware real.
+
+---
+
+## Archivo de versiones anteriores
+
 # Rendimiento medido · 0.4.0 beta 1
 Pruebas del 11 de diciembre de 2026 en entorno aislado Debian 13 x86-64, CPU expuesta AMD EPYC 9V74, nueve procesadores lógicos disponibles. Chromium headless 158.0.8127.0 con ANGLE Vulkan y SwiftShader Device (Subzero). Renderizado por software. El entorno no proporciona una GPU física representativa del equipo objetivo.
 

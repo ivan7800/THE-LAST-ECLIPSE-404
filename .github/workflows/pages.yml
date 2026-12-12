@@ -24,6 +24,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/smoke.py
       - run: python tests/run.py
+      - run: python tests/terraces.py
       - run: python tests/cache.py
       - run: python tests/portable.py
       - run: python tests/recovery.py
